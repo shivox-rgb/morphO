@@ -5,6 +5,8 @@
   style.py show <id>
   style.py apply site/<book> <id> [--style-json books/<book>/style.json]
   style.py remove site/<book> [--style-json books/<book>/style.json]
+  style.py casts
+  style.py cast site/<book> <cast> [--style-json books/<book>/style.json]
 
 The presets are assets/styles/<id>.css, described in assets/styles/styles.json (mood, the tiers each suits, the
 character look to draw the cast in) and shown in assets/styles/samples/index.html, a gallery of every preset with a
@@ -13,10 +15,17 @@ marker comments, so applying another preset replaces it and `remove` takes it ou
 says below the block still wins: a film kit's own palette, for example, keeps its colours, and the preset then
 restyles only the shapes (cards, buttons, bar). The tool names every such setting it leaves to the book.
 With --style-json it also records the choice as the "preset" block of the book's style.json.
+A preset with a ready cast ("cast" in styles.json, a folder under assets/casts/) also gets that cast copied in: its
+pictures to site/<book>/img/cast/ and its builder (<name>-cast.js) to site/<book>/lib/; load the builder after
+engine.js (the cast's README.md has its calls).
+`casts` lists every ready cast in assets/casts/ with the first line of its README.md, and `cast` copies one of them
+into a book the same way without changing its style (for a cast that is not tied to a preset, or to pair a cast with
+another preset); with --style-json it records it as the "cast_pack" entry of the book's style.json.
 """
 import argparse
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -98,6 +107,8 @@ def cmd_show(a):
     if s.get('pair'):
         print(f"{'twin':<11} {s['pair']}")
     print(f"{'file':<11} {STYLES / (s['id'] + '.css')}\n{'sample':<11} {STYLES / s['sample']}")
+    if s.get('cast'):
+        print(f"{'cast':<11} {STYLES.parent / s['cast']} (README.md there; style.py apply copies it into the book)")
 
 
 def cmd_apply(a):
@@ -123,9 +134,58 @@ def cmd_apply(a):
     if kept:
         print(f"note: the book's own settings below the block set {', '.join(kept)}, so those keep the book's values; "
               f"remove them from {css.name} to take the preset's")
+    cast = copy_cast(s['cast'], a.book) if s.get('cast') else None
     if a.style_json:
-        record(a.style_json, {'id': s['id'], 'name': s['name'], 'file': f"assets/styles/{s['id']}.css",
-                              'characters': s['characters'], 'sample': f"assets/styles/{s['sample']}"})
+        rec = {'id': s['id'], 'name': s['name'], 'file': f"assets/styles/{s['id']}.css",
+               'characters': s['characters'], 'sample': f"assets/styles/{s['sample']}"}
+        if cast:
+            rec['cast'] = cast
+        record(a.style_json, rec)
+
+
+def copy_cast(rel, book):
+    """Copy a ready cast (assets/<rel>) into site/<book>: pictures to img/cast/, the builder to lib/."""
+    src, site = STYLES.parent / rel, Path(book)
+    if not src.is_dir():
+        sys.exit(f"no cast at {src} (style.py casts lists them)")
+    (site / 'img' / 'cast').mkdir(parents=True, exist_ok=True); (site / 'lib').mkdir(parents=True, exist_ok=True)
+    pics = sorted((src / 'img').glob('*.webp'))
+    for f in pics:
+        shutil.copy2(f, site / 'img' / 'cast' / f.name)
+    js = sorted(src.glob('*-cast.js'))
+    for f in js:
+        shutil.copy2(f, site / 'lib' / f.name)
+    cast = f"assets/{rel}"
+    print(f"copied the ready cast: {len(pics)} pictures to {site / 'img' / 'cast'}, "
+          f"{', '.join(f.name for f in js)} to {site / 'lib'} (load it after engine.js; {cast}/README.md)")
+    return cast
+
+
+def cmd_casts(a):
+    root = STYLES.parent / 'casts'
+    if not root.is_dir():
+        print(f"no ready casts yet (none in {root})")
+        return
+    for d in sorted(root.iterdir()):
+        if not d.is_dir():
+            continue
+        r = d / 'README.md'
+        first = next((ln.lstrip('# ').strip() for ln in r.read_text(encoding='utf-8').splitlines() if ln.strip()), '') if r.exists() else ''
+        print(f"{d.name:<13} {first}")
+
+
+def cmd_cast(a):
+    rel = f"casts/{a.cast}"
+    cast = copy_cast(rel, a.book)
+    if a.style_json:
+        p = Path(a.style_json)
+        if not p.exists():
+            print(f"{p} does not exist, so the cast was not recorded there", file=sys.stderr)
+            return
+        data = json.loads(p.read_text(encoding='utf-8'))
+        data['cast_pack'] = cast
+        p.write_bytes((json.dumps(data, indent=2, ensure_ascii=False) + '\n').encode('utf-8'))
+        print(f"recorded in {p}: cast_pack = {cast}")
 
 
 def cmd_remove(a):
@@ -160,6 +220,13 @@ def main():
     s.add_argument('book')
     s.add_argument('--style-json')
     s.set_defaults(fn=cmd_remove)
+    s = sub.add_parser('casts', help='list the ready casts')
+    s.set_defaults(fn=cmd_casts)
+    s = sub.add_parser('cast', help='copy a ready cast into a book')
+    s.add_argument('book', help='the book folder, site/<book>')
+    s.add_argument('cast', help='a folder name in assets/casts (style.py casts lists them)')
+    s.add_argument('--style-json', help='also record it in this style.json')
+    s.set_defaults(fn=cmd_cast)
     a = p.parse_args()
     a.fn(a)
 
