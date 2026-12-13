@@ -2377,7 +2377,7 @@ fit();
 // shows (each of its figures once): every <image> it makes is fetched. It also takes every picture URL in `images` (all are
 // decoded, and kept so the decode is not dropped), each font in `fonts` ('600 40px Oswald'), the first `clips` narration clips (2), a film's
 // music, the effects sfx() already fetches, and any promise in `wait` (a kit's own warm-up, such as paperWarm()), six at a
-// time. A picture that cannot load is named in the console and does not hold the chapter; after `timeout` seconds (30) it
+// time. A picture that cannot load, or an error in `draw`, is named in the console and does not hold the chapter; after `timeout` seconds (30) it
 // starts anyway and the rest keeps loading. A chapter ready within .25 s shows no screen; on a second visit only the decoding is left.
 // A review frame (?beat=N) and a test tool's browser start at once, as without it; ?loading waits there as for a reader,
 // and ?loading=show shows the screen at once, to look at it.
@@ -2386,7 +2386,9 @@ function preload({ draw = null, images = [], fonts = [], clips = 2, wait = [], t
   const id = b => Array.isArray(b) ? b[0] : b.id, film = CHAPTER.film || !BEATS.some(b => Array.isArray(b) ? b[3]?.ask : b.ask);
   if (draw) {   // attached, since a figure may measure itself; what it leaves in the timeline goes at boot's first seek
     const off = mk('svg', { width: 1, height: 1, style: 'position:absolute;left:-10px;top:-10px' }); document.body.append(off);
-    draw(mk('g', {}, off)); images = [...images, ...[...off.querySelectorAll('image')].map(i => i.getAttribute('href')).filter(u => u && !u.startsWith('data:'))]; off.remove();
+    // a mistake here is named, and must not keep the chapter from starting
+    try { draw(mk('g', {}, off)); } catch (e) { console.error(`preload: draw stopped, so the pictures after it are not waited for: ${e?.message ?? e}`); }
+    images = [...images, ...[...off.querySelectorAll('image')].map(i => i.getAttribute('href')).filter(u => u && !u.startsWith('data:'))]; off.remove();
   }
   const get = url => fetch(url).then(r => r.ok ? r.blob() : null);
   const jobs = [
