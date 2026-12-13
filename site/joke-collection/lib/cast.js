@@ -1,11 +1,12 @@
-/* cast.js — the puppets, on paper.js. Three kinds, each with a working example to copy; a book keeps the kind (or kinds)
+/* cast.js — the puppets, on paper.js. Four kinds, each with a working example to copy; a book keeps the kind (or kinds)
    its story needs, adds its characters and deletes the rest:
    1. round-headed figures that face us, in the flat cut-paper style of South Park (spKid, kidPuppet; Joke Collection);
    2. storybook figures seen mostly in profile, with a side set and a front set of pieces (puppet, common, figurePuppet;
       Little Red Riding Hood);
    3. four-legged animals in profile on a two-bone leg rig with distance-driven gaits (beast, catPuppet; The Little Horse
-      Crosses the River).
-   Moving along the ground: spStep / spWalk (kind 1), walk() in paper.js with hipOn, walker and bigStep (kind 2), route
+      Crosses the River);
+   4. figures an image model drew, a cut-out picture with a live face and arms over it (picPuppet; CWTFIGO's promo).
+   Turning round: spTurn (kind 1, a pose swap on a hop). Moving along the ground: spStep / spWalk (kind 1), walk() in paper.js with hipOn, walker and bigStep (kind 2), route
    (kinds 2 and 3); flipTurn turns a profile puppet over like a card. Each section's header lists its pose keys.
 
    ---------- 1. round-headed figures ----------
@@ -13,7 +14,8 @@
    (0, 0) facing us. They turn by sliding the face to one side (look -1 … 1), as that show does; the paper pieces never deform, except that a sleeve stretches with
    reach and a seated shin with the seat's height.
    pose(o, f): x, y, s; look (face slide), eyeX/eyeY (pupils, -1 … 1), lids (0 open … 1 shut; .55 is deadpan), shut
-   (blink), mouth (a Rhubarb shape or an expression below), brow (0 none, <0 angry, >0 worried), headR, bob, squash,
+   (blink), back (true: seen from behind, the back of the head and a plain coat; turn with spTurn), mouth (a Rhubarb
+   shape or an expression below), brow (0 none, <0 angry, >0 worried), headR, bob, squash,
    armL/armR (degrees, + raises outward; 0 hangs at the side), reachL/reachR (arm length, 1 rest: the sleeve stretches,
    the mitten slides along it), legL/legR (degrees, + swings outward), lean (degrees, the body about the hip, + leans to
    screen right), headY (+ lowers the head), sit (true: the legs and shadow hidden, for a seat whose front reaches the
@@ -85,7 +87,7 @@ function aimArm(o, side, [px, py], { pin, pivot, drop = 0, rest, len }) {
   const far = Math.hypot(px - sx, py - sy) / (len * s), arm = side === 'L' ? th - rest : -rest - th, reach = Math.min(1.25, Math.max(.6, far));
   return { arm, reach, far, shoulder: [sx, sy], ['arm' + side]: arm, ['reach' + side]: reach };
 }
-const REST_SP = { x: 0, y: 0, s: 1, look: 0, eyeX: 0, eyeY: 0, lids: 0, shut: false, mouth: 'X', brow: 0, headR: 0, headY: 0, lean: 0, bob: 0, squash: 0,
+const REST_SP = { x: 0, y: 0, s: 1, look: 0, eyeX: 0, eyeY: 0, lids: 0, shut: false, back: false, mouth: 'X', brow: 0, headR: 0, headY: 0, lean: 0, bob: 0, squash: 0,
   armL: 0, armR: 0, reachL: 1, reachR: 1, armFrontL: undefined, armFrontR: undefined, legL: 0, legR: 0, sit: false, hold: null, holdL: null };
 // holds: { key: svg } drawn in the hand of the screen-right arm (hold) or screen-left arm (holdL), at the mitten centre
 function spKid(parent, shape, { skin = '#f7d9bb', coat = UNIFORM.coat, stripe = UNIFORM.stripe, pants = UNIFORM.pants, cuff = null, holds = {} } = {}) {
@@ -115,6 +117,7 @@ function spKid(parent, shape, { skin = '#f7d9bb', coat = UNIFORM.coat, stripe = 
     <g data-p="body"><g filter="url(#paper)"><path d="${S.body}" fill="${coat}"/>
       <path d="M-24,${S.sy - 22} L0,${S.sy + 8} L24,${S.sy - 22}" fill="none" stroke="${stripe}" stroke-width="7" stroke-linejoin="round"/>
       ${S.extra || `<path d="M0,${S.sy + 8} V-40" stroke="#26478f" stroke-width="3"/>`}</g></g>
+    <g data-p="bodyB"><g filter="url(#paper)"><path d="${S.body}" fill="${coat}"/></g></g>
     ${lap}${arm('L')}${arm('R')}
     <g data-p="head"><g filter="url(#paper)"><ellipse cx="${hx}" cy="${hy}" rx="${hrx}" ry="${hry}" fill="${skin}"/>
         ${S.chin ? `<path d="${S.chin}" fill="none" stroke="#d9a888" stroke-width="3" stroke-linecap="round"/>` : ''}</g>
@@ -133,6 +136,7 @@ function spKid(parent, shape, { skin = '#f7d9bb', coat = UNIFORM.coat, stripe = 
         <path data-p="browL" d="M${-ex - 16},${browY} L${-ex + 14},${browY + 6}" stroke="${SP_INK}" stroke-width="4" stroke-linecap="round"/>
         <path data-p="browR" d="M${ex + 16},${browY} L${ex - 14},${browY + 6}" stroke="${SP_INK}" stroke-width="4" stroke-linecap="round"/>
         <use class="mouth" href="#spX" transform="translate(${mx},${my})"/></g></g>
+      <g data-p="headB" clip-path="url(#${id})"><g filter="url(#paper)"><ellipse cx="${hx}" cy="${hy - hry * .22}" rx="${hrx + 6}" ry="${hry * .92}" fill="${S.hair[0]}"/></g></g>
       <g data-p="hair"><g filter="url(#paper)"><path d="${S.hair[1]}" fill="${S.hair[0]}"/>${S.hat || ''}</g></g></g></g>`;
   bakeAll(g);
   const P = pieces(g), holdKeys = Object.keys(holds);
@@ -176,8 +180,12 @@ function spKid(parent, shape, { skin = '#f7d9bb', coat = UNIFORM.coat, stripe = 
     tf(P.head, `translate(0,${o.headY.toFixed(1)}) rotate(${(o.headR + j(8) * .6).toFixed(2)},0,${S.neck})`);
     const lx = o.look * S.slide;
     tf(P.feat, `translate(${lx.toFixed(1)},0)`); tf(P.hair, `translate(${(lx * .25).toFixed(1)},0)`);
-    tf(P.pupils, `translate(${(o.eyeX * erx * .5).toFixed(1)},${(o.eyeY * ery * .45).toFixed(1)})`);
+    // an open eye always shows its pupil: under a heavy lid (lids above about .3) a pupil looking up would sit under the
+    // lid and the eye read as blank, so it stays just below the lid's edge, half tucked
+    const pr = erx * .22, py = o.shut ? o.eyeY * ery * .45 : Math.min(Math.max(o.eyeY * ery * .45, -ery + ery2 * o.lids + pr * .15), ery - pr * .9);
+    tf(P.pupils, `translate(${(o.eyeX * erx * .5).toFixed(1)},${py.toFixed(1)})`);
     tf(P.lids, `translate(0,${((o.shut ? SP_SHUT : o.lids) * ery2).toFixed(1)})`);
+    vis(P.feat, !o.back); vis(P.bodyB, !!o.back); vis(P.headB, !!o.back);   // back: the plain coat and the back of the head
     const b = o.brow;
     vis(P.browL, b !== 0); vis(P.browR, b !== 0);
     tf(P.browL, `rotate(${(-14 * b).toFixed(1)},${-ex},${browY + 3})`); tf(P.browR, `rotate(${(14 * b).toFixed(1)},${ex},${browY + 3})`);
@@ -186,6 +194,15 @@ function spKid(parent, shape, { skin = '#f7d9bb', coat = UNIFORM.coat, stripe = 
 }
 const kidPuppet = (p, o) => spKid(p, 'kid', o);   // kidPuppet(parent, { coat, stripe, pants, skin, holds: { key: svg } })
 
+// A front figure turns round in one frame, as cut-outs do: the pose swaps between two drawings (back: true shows the
+// back of the head and the plain coat), sold by a little hop: a crouch on the drawing before, up on the swap, down
+// after. Squeezing it sideways through zero instead leaves a sliver for a frame or two, then nothing, and read wrong.
+// spTurn(q, t0, back = true) → { back, squash, bob } to spread into the pose (add a bob of your own to its bob):
+// before t0 the figure faces the other way, from t0 on `back`. A turn on a cut needs none of it: the next shot has the other pose.
+function spTurn(q, t0, back = true) {
+  const k = Math.floor((q - t0) * FPS / 2), [squash, bob] = { [-1]: [.12, 0], 0: [-.06, -14], 1: [.08, 0] }[k] || [0, 0];
+  return { back: q >= t0 ? back : !back, squash, bob };
+}
 // A walk in the show's manner: the figure bobs on twos and the stubby legs scissor. (For feet that never slide on the
 // ground, use walk() in paper.js, which also tells how far the hip has travelled.)
 function spWalk(q) { const k = Math.floor(q * FPS / 2) % 2 ? 1 : -1; return { legL: 16 * k, legR: -16 * k, bob: k > 0 ? -6 : 0, armL: 8 * k, armR: -8 * k, k }; }
@@ -467,6 +484,7 @@ const GAITS = {
 };
 function gait(d, kind, L, H) {
   const G = GAITS[kind], out = {}, u0 = d / L;
+  if (!G) throw new Error(`gait: no gait '${kind}' (${Object.keys(GAITS).join(', ')}): add one to GAITS, as walk and trot are`);
   for (const k of ['nf', 'ff', 'nh', 'fh']) {
     const r = u0 + G.phase[k] - Math.floor(u0 + G.phase[k]), b = G.beta, s = L * b;
     if (r < b) out[k] = [s / 2 - s * (r / b), 0];
@@ -514,7 +532,9 @@ function beast(parent, svg, geo, rest) {
       if (P.brow) tf(P.brow, `rotate(${(o.brow * 14).toFixed(1)},${geo.eye[0]},${geo.eye[1] - 12}) translate(0,${(-4 * Math.max(0, o.brow)).toFixed(1)})`);
       for (const k of toggles) vis(P[k], !!o[k]);
     },
-    at(name) { const m = P[name] || P['at_' + name]; const M = g.parentNode.getCTM().inverse().multiply(m.getCTM()); return [M.e, M.f]; },
+    at(name) { const m = P[name] || P['at_' + name];
+      if (!m) throw new Error(`beast.at: no piece or point '${name}' (${Object.keys(P).map(k => k.replace(/^at_/, '')).join(', ')})`);
+      const M = g.parentNode.getCTM().inverse().multiply(m.getCTM()); return [M.e, M.f]; },
   };
 }
 
@@ -550,3 +570,102 @@ function catSVG({ coat = '#d98a3d', far = '#b8722f', stripe = '#a35a22', belly =
 }
 // catPuppet(parent, colours, rest): colours as catSVG's; rest overrides REST_BEAST (gait, lid …).
 const catPuppet = (parent, colours = {}, rest = {}) => beast(parent, catSVG(colours), CAT_GEO, rest);
+
+/* ---------- 4. figures an image model drew ----------
+   A body (and, if it must tilt or bob on its own, a head) painted by an image model and cut off its key (cutout.py
+   writes img/cast/<name>.webp and pieces.json), with the eye whites, pupils, lids, mouth and arms drawn live over it in
+   the picture's flat colours, so it blinks, looks, talks, reaches and holds with no other picture (puppets.md, Puppets
+   from an image model). The spec is in the source picture's pixels; this one is CWTFIGO's Doc, a 1024 x 1536 picture:
+     picPuppet(parent, { K: .33, feet: [512, 1422],                      K: source px to stage px at s 1
+       body: ['doc-body', 226, 384, 574, 1039],                          img/cast/<name>.webp at [x, y, w, h]
+       head: ['doc-head', 197, 79, 631, 598], neck: [512, 668],          optional: a head apart, turning about the neck
+       eyes: [[428, 425, 80, 80], [600, 425, 80, 80]], pupil: 13, slide: 70,   whites [cx, cy, rx, ry]; look slides them
+       mouth: [513, 618, 2.6],                                           an SP_MOUTHS shape centred at [x, y], scaled
+       skin: '#fbcb8f', sleeve: '#1e5f31', shoulders: [[302, 680], [720, 680]], arm: 350, armW: 78, hand: 62,
+       holds: { mug: svg } })                                            drawn at the mitten's centre, in source px
+   pose(o, f) takes the round-headed figures' keys, so a scene poses either kind alike: x, y (the feet), s, look,
+   eyeX/eyeY, lids, shut, mouth, headR/headY (with a head apart), bob, lean, armL/armR (+ raises outward), reachL/reachR,
+   frontL/frontR (that arm in front of the body), hold/holdL (keys of holds), o (opacity). aim(o, 'L' | 'R', [x, y]) and
+   point(o, 'mouth' | 'eyeL' | 'eyeR' | 'feet' | [source x, y]) answer as section 1's do; point follows the face's slide
+   and the head's tilt. A missing picture, mouth or hold is named in a console error. Copy it into the book's own cast
+   and grow it there: CWTFIGO's promo (site/cwtfigo-promo/lib/cwt.js) is this builder grown for one cast (glasses, a
+   mustache, grid teeth, a picture from behind, a prop held flat to the chest). */
+function picPuppet(parent, spec) {
+  const { K, feet: [fx, fy], ink = SP_INK, white = '#fbf8f0', skin, sleeve, holds = {} } = spec, said = new Set();
+  const once = msg => { if (!said.has(msg)) { said.add(msg); console.error(msg); } };
+  const g = mk('g', {}, parent), shadow = mk('ellipse', { rx: spec.body[3] * .45, ry: 40, fill: 'url(#spShadow)' }, g);
+  const fig = mk('g', {}, g), armBack = mk('g', {}, fig), bodyG = mk('g', {}, fig), headG = mk('g', {}, fig), armFront = mk('g', {}, fig);
+  const pic = ([name, x, y, width, height], into) => mk('image', { href: `../img/cast/${name}.webp`, x, y, width, height }, into)
+    .addEventListener('error', () => console.error(`picPuppet: no picture img/cast/${name}.webp`));
+  pic(spec.body, bodyG); if (spec.head) pic(spec.head, headG);
+  const face = mk('g', {}, spec.head ? headG : bodyG);
+  const arms = spec.shoulders.map(() => {   // a sleeve with a round shoulder, the held thing, the mitten over it
+    const a = mk('g', {}), sl = mk('path', { fill: sleeve, stroke: ink, 'stroke-width': 8 }, a), m = mk('g', {}, a), held = mk('g', {}, m);
+    mk('ellipse', { rx: spec.hand * 1.05, ry: spec.hand, fill: skin, stroke: ink, 'stroke-width': 8 }, m);
+    return { a, sl, m, held, L: null, h: null };
+  });
+  const slide = o => (o.look || 0) * (spec.slide || 0);
+  function faceSVG(o) {
+    const sl = slide(o), lids = o.shut ? 1 : Math.max(0, o.lids ?? spec.lids ?? 0);
+    let s = '';
+    for (const [cx0, cy, rx, ry] of spec.eyes) {
+      const cx = cx0 + sl;
+      s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${white}"/>`;
+      if (lids < 1) {   // an open eye keeps its pupil: under a heavy lid it sits just below the lid's edge
+        const r = spec.pupil, edge = cy - ry + 2 * ry * lids, py = Math.min(Math.max(cy + (o.eyeY || 0) * ry * .45, edge + r * .15), cy + ry - r * .9);
+        s += `<circle cx="${(cx + (o.eyeX || 0) * rx * .45).toFixed(1)}" cy="${py.toFixed(1)}" r="${r}" fill="${ink}"/>`;
+      }
+      if (lids > .01) {   // the lid: the eye grown by 2 px, cut at y0, in skin, with an ink edge
+        const y0 = cy - ry + 2 * ry * Math.min(lids, 1), u = (y0 - cy) / ry, hw = rx * Math.sqrt(Math.max(0, 1 - u * u));
+        const v = (y0 - cy) / (ry + 2), hl = (rx + 2) * Math.sqrt(Math.max(0, 1 - v * v));
+        s += lids >= 1 ? `<ellipse cx="${cx}" cy="${cy}" rx="${rx + 2}" ry="${ry + 2}" fill="${skin}"/>`
+          : `<path d="M${cx - hl},${y0} A${rx + 2},${ry + 2} 0 ${v > 0 ? 1 : 0} 1 ${cx + hl},${y0} Z" fill="${skin}"/>`;
+        s += `<path d="M${cx - (lids >= 1 ? rx : hw)},${lids >= 1 ? cy : y0} h${2 * (lids >= 1 ? rx : hw)}" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`;
+      }
+    }
+    const [mx, my, k] = spec.mouth, m = o.mouth ?? 'X';
+    if (!SP_MOUTHS[m]) once(`picPuppet: no mouth '${m}' (${Object.keys(SP_MOUTHS).join(', ')}); drawing X`);
+    return s + `<g transform="translate(${mx + sl} ${my}) scale(${k})"><use href="#sp${SP_MOUTHS[m] ? m : 'X'}"/></g>`;
+  }
+  let lastFace = '';
+  return { g, spec,
+    pose(o, f = 0) {
+      const s = (o.s ?? 1) * K, j = f ? .35 : 0;
+      tf(g, `translate(${((o.x ?? 0) + jit(f, 1) * j).toFixed(1)} ${((o.y ?? 0) + jit(f, 2) * j).toFixed(1)})`);
+      g.setAttribute('opacity', o.o ?? 1);
+      tf(shadow, `scale(${s.toFixed(4)})`);
+      tf(fig, `translate(0 ${(-(o.bob || 0)).toFixed(1)}) scale(${s.toFixed(4)}) rotate(${o.lean || 0}) translate(${-fx} ${-fy})`);
+      if (spec.head) tf(headG, `translate(0 ${o.headY || 0}) rotate(${o.headR || 0} ${spec.neck[0]} ${spec.neck[1]})`);
+      const fk = JSON.stringify([o.look, o.eyeX, o.eyeY, o.lids, o.shut, o.mouth]);
+      if (fk !== lastFace) { lastFace = fk; face.innerHTML = faceSVG(o); }
+      spec.shoulders.forEach(([px, py], i) => {
+        const A = arms[i], side = i ? 'R' : 'L', ang = o['arm' + side] || 0, L = spec.arm * (o['reach' + side] ?? 1), w = spec.armW / 2;
+        const into = o['front' + side] ? armFront : armBack;
+        if (A.a.parentNode !== into) into.appendChild(A.a);
+        if (L !== A.L) { A.L = L; A.sl.setAttribute('d', `M${-w},0 A${w},${w} 0 0 1 ${w},0 L${w - 6},${L} H${-w + 6} Z`); tf(A.m, `translate(0 ${L})`); }
+        const h = o[i ? 'hold' : 'holdL'] ?? null;
+        if (h !== A.h) {
+          A.h = h;
+          if (h != null && !(h in holds)) once(`picPuppet: no hold '${h}' (${Object.keys(holds).join(', ') || 'no holds given'})`);
+          A.held.innerHTML = holds[h] ?? '';
+        }
+        tf(A.a, `translate(${px} ${py}) rotate(${i ? -ang : ang})`);
+      });
+    },
+    aim(o, side, pt) {   // section 1's aimArm on this figure's shoulder, in stage px
+      const [px, py] = spec.shoulders[side === 'R' ? 1 : 0];
+      return aimArm({ ...o, s: (o.s ?? 1) * K, y: (o.y ?? 0) - (o.bob || 0), bob: 0 }, side, pt, { pin: [px - fx, py - fy], pivot: [0, 0], rest: 0, len: spec.arm });
+    },
+    point(o, at) {
+      const named = { mouth: spec.mouth, eyeL: spec.eyes[0], eyeR: spec.eyes[1], feet: spec.feet };
+      let P = typeof at === 'string' ? named[at] : at;
+      if (!P) throw new Error(`picPuppet.point: no point '${at}' (${Object.keys(named).join(', ')}, or a source-px [x, y])`);
+      if (typeof at === 'string' && at !== 'feet') {   // on the face: it slides with look and turns with a head apart
+        P = [P[0] + slide(o), P[1]];
+        if (spec.head) { P = rotPt(P, o.headR || 0, ...spec.neck); P[1] += o.headY || 0; }
+      }
+      const s = (o.s ?? 1) * K, [qx, qy] = rotPt([P[0] - fx, P[1] - fy], o.lean || 0);
+      return [(o.x ?? 0) + s * qx, (o.y ?? 0) - (o.bob || 0) + s * qy];
+    },
+  };
+}

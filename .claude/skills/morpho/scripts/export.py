@@ -24,14 +24,16 @@ levels a clip; the run prints the loudness before and after, and of the finished
 page plays it (a picture book's comes out near -19), turned down as a whole only if it would clip.
 
 The sound comes from the engine's own lists (sfx(), music(), MUSIC_OFF and MUSIC_UP_IN_PRE as window properties). A
-page that declares its own SFX, BGM, sfx(), music() or MUSIC_OFF (an older book's sound player) hides them from the
-engine: the run names each such global and says that sound is not in the video.
+page that declares its own SFX, BGM of the engine's kind (a list; a number such as const BGM = .4 is a gain and hides
+nothing), sfx(), music() or MUSIC_OFF (an older book's sound player) hides them from the engine: the
+run names each such global and says that sound is not in the video.
 Odd sizes (an upright --height 720 is 405 wide) are cut to even ones, as H.264 needs. The video is written to
 OUT/chNN.tmp.mp4 and renamed when done, so a failed run leaves an earlier OUT/chNN.mp4 alone. Captions go out as
 OUT/chNN.srt to upload with the video; --captions also burns them in, as the page draws them with captions on (its own
 font, box and place, a foreign line's subtitle too), with no ffmpeg subtitle filter, which many ffmpeg builds lack
 (Homebrew's ffmpeg 9 has neither subtitles nor drawtext). --stems also writes OUT/chNN.voice.wav, .effects.wav and
-.music.wav, each as the page plays it before the mix is levelled: a bed or an effect measured against the voice. Needs ffmpeg; serve the site over HTTP first (a wrong port or book path stops
+.music.wav, each as the page plays it before the mix is levelled: a bed or an effect measured against the voice. A file the page asks for and the server lacks (a set, a puppet, a picture not copied into site/) stops the run
+before any frame is drawn, naming the beat and the URL, as check.py would. Needs ffmpeg; serve the site over HTTP first (a wrong port or book path stops
 the run with a plain message). A page load, script or screenshot that takes over --timeout seconds (default 120; a busy
 machine draws slowly) stops the run with a message naming the pass, beat and frame it was on, and exit status 1.
 
@@ -41,13 +43,16 @@ leaves the page that credits them; --no-tags leaves them out. A landscape chapte
 Speed: frames are shot by --jobs browsers at once (default: half the CPU threads, at most 8), frame f by browser
 f % jobs, and written in order. The browsers ask for the GPU (Chromium falls back to software where there is none),
 and the video goes to the first hardware H.264 encoder that works on this machine (NVENC, Quick Sync, AMF,
-VideoToolbox), else libx264; the run prints which.
+VideoToolbox), else libx264; the run prints which. --mib 25 makes a video for the web site, which Cloudflare Pages
+hosts only up to 25 MiB: libx264 at the bitrate that fits the film's length into that size (it lands 10-25 % under),
+which looks better at a given size than the hardware encoders and, at about 100 upright frames a second on its own,
+is faster than the browsers draw. The run says when a video is over 25 MiB, and when --mib leaves a bitrate too low for a sharp picture.
 """
-import argparse, asyncio, functools, json, os, shutil, subprocess, sys, tempfile, wave
+import argparse, asyncio, functools, json, os, shutil, subprocess, sys, tempfile, unicodedata, wave
 import numpy as np
 from pathlib import Path
 from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeout
-from browsers import answers, exe
+from browsers import IMAGES_READY, answers, exe, missing
 import level as lv
 
 END_SECONDS = 4
@@ -61,7 +66,8 @@ END_CARD = """([link, asks]) => {
   d.style.cssText = 'position:absolute;left:0;top:0;width:'+SW+'px;height:'+SH+'px;display:flex;flex-direction:column;' +
     'align-items:center;justify-content:center;gap:26px;background:var(--board,#1d2b27);color:var(--chalk,#ece8dc);' +
     'font-family:inherit;text-align:center;z-index:50';
-  d.innerHTML = `<div style="font-size:30px;opacity:.65;letter-spacing:.08em;text-transform:uppercase">${translate('chapterNumber', { n: CHAPTER.label ?? CHAPTER.number })}</div>
+  const kicker = translate('chapterNumber', { n: CHAPTER.label ?? CHAPTER.number });   // Arabic letters join: not spaced out
+  d.innerHTML = `<div style="font-size:30px;opacity:.65;letter-spacing:${typeof isRTL === 'function' && isRTL(kicker) ? 0 : '.08em'};text-transform:uppercase">${kicker}</div>
     <div style="font-size:64px;font-weight:600;max-width:${SW - 300}px">${CHAPTER.title}</div>
     ${asks ? `<div style="font-size:34px;opacity:.85;margin-top:30px">${translate('checksInLesson')}</div>` : ''}
     ${link ? `<div style="font-size:30px;opacity:.65">${link}</div>` : ''}`;
@@ -70,6 +76,27 @@ END_CARD = """([link, asks]) => {
 
 
 RATE = 44100
+
+
+def rtl_letter(c):
+    return c.isalpha() and unicodedata.bidirectional(c) in ('R', 'AL')
+
+
+def rtl_marked(text, rtl_film=False):
+    """An .srt line whose first letter is Arabic or Hebrew, begun with a right-to-left mark (U+200F): many players lay
+    out a subtitle left to right, and a line that starts or ends with a number, a Latin name or a stop then reads out
+    of order. In a right-to-left film (rtl_film: most of its lines are) a line that a Latin word opens is marked too
+    when its Arabic words are at least as many as its Latin ones, as the engine's isRTL decides: 'Newton قال ذلك' is
+    an Arabic line, 'The word is كتاب.' is not. A line that already begins with a direction mark (U+200F or U+200E)
+    and other lines are left as they are."""
+    def mark(line):
+        first = next((c for c in line if c.isalpha()), '')
+        if not first or line[:1] in ('\u200f', '\u200e'):
+            return line
+        words = [w for w in line.split() if any(c.isalpha() for c in w)]
+        rtl = sum(any(map(rtl_letter, w)) for w in words)
+        return '\u200f' + line if rtl_letter(first) or rtl_film and rtl and 2 * rtl >= len(words) else line
+    return '\n'.join(mark(line) for line in text.split('\n'))
 
 # H.264 encoders, first that works wins; a listed hardware encoder can still fail (no such GPU), so each is tried
 ENCODERS = [('h264_nvenc', ['-preset', 'p5', '-rc', 'vbr', '-cq', '20', '-b:v', '0']),
@@ -115,7 +142,7 @@ SFX_JS = "SND.sfx.map(e => ({...e, src: new URL(`audio/sfx/${e.name}.mp3`, locat
 CLASH_JS = """(() => {
   const own = n => { try { return (0, eval)(n); } catch { return undefined; } }, out = [];
   for (const [n, v] of [['SFX', SND.sfx], ['SFX_BED', SND.bed], ['BGM', SND.bgm]])
-    if (own(n) !== undefined && own(n) !== v) out.push(`${n} (the page's own, not the engine's sfx()/music() list)`);
+    if (typeof own(n) === typeof v && own(n) !== v) out.push(`${n} (the page's own, not the engine's sfx()/music() list)`);
   for (const [n, k] of [['sfx', 'SND.sfx'], ['music', 'SND.bgm']])
     if (typeof own(n) === 'function' && !String(own(n)).includes(k)) out.push(`${n}() (the page's own, replacing the engine's)`);
   for (const n of ['MUSIC_OFF', 'MUSIC_UP_IN_PRE', 'MUSIC_UP', 'MUSIC_LEVELS'])
@@ -131,12 +158,14 @@ STEP = 'opening the chapter'   # what the run is doing, named when a step times 
 async def open_beat(pg, base, i):
     await pg.goto(f'{base}?{QUERY}beat={i}&t=0')
     await pg.add_style_tag(content=FLAT)
+    await pg.evaluate(IMAGES_READY)   # a scene's set or puppets decoded before its first frame is shot
     await pg.wait_for_timeout(300)
 
 
 async def main(a):
     global QUERY, STEP
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    a.url = a.url.rstrip('/') + '/'
     base = f'{a.url}{a.chapter}/index.html'
     answers(base)   # a wrong port or book path stops here with a plain message, not a page error
     async with async_playwright() as p:
@@ -155,9 +184,11 @@ async def main(a):
         pg.set_default_timeout(a.timeout * 1000)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
+        missing(pg, errs.append)   # a picture the server lacks would leave a hole in the video: named, and the run stops
         await pg.goto(base + f'?{QUERY}beat=0&t=0'); await pg.wait_for_timeout(500)
         if errs:
-            sys.exit(f'page errors: {errs}')
+            sys.exit('at load:\n  ' + '\n  '.join(dict.fromkeys(errs)) + ('\n  a missing file would leave a hole in the video: copy it '
+                     'into site/ or fix its path' if any(e.startswith('missing file') for e in errs) else ''))
         if clash := await pg.evaluate(CLASH_JS):
             print('warning: the page declares sound globals of its own, which the engine does not play and the video leaves out:\n  '
                   + '\n  '.join(clash) + '\n  move that sound to the engine\'s sfx() and music(), or set window.MUSIC_OFF', flush=True)
@@ -197,7 +228,15 @@ async def main(a):
         for i, bid in beats:
             STEP = f'pass 1 (the sound), beat {bid}'
             await open_beat(pg, base, i)
-            end, T = await pg.evaluate('[P.end, TIMINGS[BEATS[P.i].id]]')
+            if errs:   # pass 1 opens every beat, so a missing file stops the run before any frame is drawn
+                sys.exit(f'beat {bid}: ' + '\n  '.join(dict.fromkeys(errs)) + '\n  the video would show a hole there: copy the '
+                         'file into site/ or fix its path (check.py lists every missing file of the chapter)')
+            # the cues as the page shows them, a long sentence in short pieces (ENGINE.captionCues, engine-v2.14)
+            end, T, C = await pg.evaluate('[P.end, TIMINGS[BEATS[P.i].id], typeof ENGINE === "undefined" ? null : ENGINE.captionCues?.(BEATS[P.i].id)]')
+            if C is None:
+                if bid == beats[0][1]: print('warning: the page\'s engine has no captionCues (older than engine-v2.14): '
+                                                  'the .srt keeps each sentence whole; sync the engine (engine.py) for short pieces', flush=True)
+                C = T['cues']
             if T.get('silent'): silent.add(bid)   # { dur } in the beat's fourth slot: no clip, its sound is silence
             cut = info['beats'][i]['video']
             if isinstance(cut, (int, float)) and not isinstance(cut, bool): end = min(end, cut)
@@ -216,8 +255,8 @@ async def main(a):
                                                [bid, count, a.fps]))
             music_up.append(await pg.evaluate('([id, n, fps]) => Array.from({length: n}, (_, f) => !!window.MUSIC_UP?.[id]?.(f / fps))',
                                               [bid, count, a.fps]))
-            for k, c in enumerate(T['cues']):   # [t, text, end?]: the page shows it at pre + t
-                stop = c[2] if len(c) > 2 else T['cues'][k + 1][0] if k + 1 < len(T['cues']) else T['dur']
+            for k, c in enumerate(C):   # [t, text, end?]: the page shows it at pre + t
+                stop = c[2] if len(c) > 2 and c[2] is not None else C[k + 1][0] if k + 1 < len(C) else T['dur']
                 if pre + c[0] < end: cues.append((offset + pre + c[0], offset + pre + min(stop, end - pre), c[1]))
             offset += end
         total = offset + end_s
@@ -297,7 +336,15 @@ async def main(a):
                   f'({g:+.1f} dB, limiter at {lim:.1f} dBFS; --lufs {a.lufs:g})'
                   + ('' if abs(a.lufs - i1) <= .5 else f': WARNING {a.lufs - i1:+.1f} LU from the target, the limiter holds it back'), flush=True)
         # Pass 2: frames, shot by --jobs browsers at once and piped in order into the encoder with the audio track.
-        codec, opts = encoder()
+        if a.mib:   # 5 % kept back for the container; the audio is 160k
+            kbps = int(a.mib * 2 ** 23 * .95 / total / 1000) - 160
+            if kbps < 1000:
+                print(f'note: {a.mib:g} MiB over {total / 60:.1f} min leaves {kbps} kb/s for the picture, which blurs a '
+                      'busy 1080p frame (a 1.5-minute short gets about 2000)', flush=True)
+            codec, opts = 'libx264', ['-b:v', f'{max(kbps, 100)}k', '-maxrate', f'{2 * max(kbps, 100)}k',
+                                      '-bufsize', f'{2 * max(kbps, 100)}k', '-preset', 'medium']
+        else:
+            codec, opts = encoder()
         print(f'encoder {codec}, {a.jobs} browsers', flush=True)
         enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-framerate', str(a.fps), '-c:v', 'mjpeg',
                                 '-i', '-', '-i', str(wav),
@@ -317,6 +364,7 @@ async def main(a):
             w = await more[-1].new_page(viewport={'width': sw + 40, 'height': sh + 100}, device_scale_factor=scale)
             w.set_default_timeout(a.timeout * 1000)
             w.on('pageerror', lambda e: errs.append(str(e)))
+            missing(w, errs.append)
             pages.append(w)
         opened, last = {}, {}
 
@@ -363,18 +411,22 @@ async def main(a):
         for x in [b] + more:
             await x.close()
     with open(out / f'{a.chapter}.srt', 'w', encoding='utf-8') as f:
+        rtl_film = 2 * sum(any(map(rtl_letter, line)) for _, _, line in cues) >= len(cues) > 0
         for k, (t0, t1, line) in enumerate(cues, 1):
             if k < len(cues): t1 = min(t1, cues[k][0])   # a cue ends where the next begins: video sites stack overlaps
-            f.write(f'{k}\n{srt_time(t0)} --> {srt_time(t1)}\n{line}\n\n')
+            f.write(f'{k}\n{srt_time(t0)} --> {srt_time(t1)}\n{rtl_marked(line, rtl_film)}\n\n')
     if errs or enc.returncode:
         part.unlink(missing_ok=True)
-        sys.exit(f'failed: {errs[:3]} encoder {enc.returncode}')
+        sys.exit(f'failed: {list(dict.fromkeys(errs))[:3]} encoder {enc.returncode}')
     part.replace(video)
     if a.lufs is not None:
         i2, tp2 = lv.measure(video)[:2]
         print(f'{video}: {i2:.1f} LUFS, {tp2:.1f} dBTP after the AAC encode')
     print(f'{video} ({total / 60:.1f} min, {frames} frames, {len(beats)} beats{"; question beats left out" if asks else ""}; '
           f'sound peak {peak:.2f}{f" turned down to 0.98 (x{.98 / peak:.2f}) so as not to clip" if peak > 1 else ""}) and {a.chapter}.srt')
+    if (mib := video.stat().st_size / 2 ** 20) > (a.mib or 25):
+        print(f'{video} is {mib:.1f} MiB, over ' + (f'--mib {a.mib:g}: export again with a lower --mib' if a.mib else
+              'the 25 MiB Cloudflare Pages hosts: for the site, export again with --mib 25'))
 
 
 if __name__ == '__main__':
@@ -382,7 +434,7 @@ if __name__ == '__main__':
         stream.reconfigure(encoding='utf-8', errors='replace')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('chapter', help='chapter folder under --url, e.g. ch12')
-    ap.add_argument('--url', default='http://localhost:8765/', help='the book served over HTTP, ending in /')
+    ap.add_argument('--url', required=True, help='the book served over HTTP, e.g. http://localhost:8765/<book>/')
     ap.add_argument('--out', default='export', help='output folder')
     ap.add_argument('--fps', type=int, default=30)
     ap.add_argument('--jobs', type=int, default=max(1, min(8, (os.cpu_count() or 2) // 2)),
@@ -396,6 +448,8 @@ if __name__ == '__main__':
     ap.add_argument('--no-tags', action='store_true', help="an upright film without its source and AI tags (shown by default)")
     ap.add_argument('--captions', action='store_true', help="burn the page's own captions into the frames (the .srt is written too)")
     ap.add_argument('--stems', action='store_true', help='also write the voice, effects and music stems as WAV, at the page\'s levels')
+    ap.add_argument('--mib', type=float, metavar='M',
+                    help='fit the video into M MiB with libx264 (25 for a video the web site hosts on Cloudflare Pages)')
     ap.add_argument('--timeout', type=float, default=120, metavar='S',
                     help='seconds a page load, script or screenshot may take before the run stops (default 120)')
     args = ap.parse_args()

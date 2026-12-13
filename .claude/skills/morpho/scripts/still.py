@@ -6,9 +6,9 @@
 Prints, per lesson beat, the stretches of at least --min seconds whose consecutive frames differ by less than
 --thr (mean absolute pixel difference, 0-255, on a small grey copy of the stage). In a picture book the kit's hand
 jitter (`jit` called from the book's lib/, not the camera's shake) and the exposure flicker are switched off while
-measuring; a scene's own `jit` (snowfall, a tremble) keeps working, so what is left is the film as played, less the hand:
-a breathing, blinking puppet that does nothing else measures about 1-1.5, real acting 2 and up (The Chess Dog,
-2026-10-23). Defaults: 0.03 for a lesson, 1.5 for a picture book. Strips and onion skins cannot show that nothing
+measuring; a scene's own `jit` (snowfall, a tremble) keeps working, so what is left is the film as played, less the hand.
+Defaults: 0.03 for a lesson, 1.5 for a picture book; what a breathing puppet and an acting one read is in
+references/picture-books/puppets.md (Seeing your own work). Strips and onion skins cannot show that nothing
 moves; this can. A stretch is worth a look, not automatically wrong: a held moment can be right.
 --hold-cam (a picture book on paperCam sets) measures each pair of frames with the camera held where it was at the
 first (its view, shake and focus; layers moved by cam.move go on), so a pan or a push over a picture where nothing else moves counts as still: the camera alone is not acting.
@@ -24,7 +24,7 @@ from browsers import answers, firefox
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("chapter"); ap.add_argument("beats", nargs="*")
-ap.add_argument("--url", default="http://localhost:8765/")
+ap.add_argument("--url", required=True, help="the book served over HTTP, e.g. http://localhost:8765/<book>/")
 ap.add_argument("--step", type=float, default=1); ap.add_argument("--min", type=float, default=3)
 ap.add_argument("--thr", type=float)
 ap.add_argument("--hold-cam", action="store_true"); ap.add_argument("--tsv")
