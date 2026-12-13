@@ -18,6 +18,8 @@ With --style-json it also records the choice as the "preset" block of the book's
 A preset with a ready cast ("cast" in styles.json, a folder under assets/casts/) also gets that cast copied in: its
 pictures to site/<book>/img/cast/ and its builder (<name>-cast.js) to site/<book>/lib/; load the builder after
 engine.js (the cast's README.md has its calls).
+A preset with a kit ("kit" in styles.json, such as clay's clay.js) gets that file copied to site/<book>/lib/ too; the
+file's first lines say where it loads.
 `casts` lists every ready cast in assets/casts/ with the first line of its README.md, and `cast` copies one of them
 into a book the same way without changing its style (for a cast that is not tied to a preset, or to pair a cast with
 another preset); with --style-json it records it as the "cast_pack" entry of the book's style.json.
@@ -134,10 +136,19 @@ def cmd_apply(a):
     if kept:
         print(f"note: the book's own settings below the block set {', '.join(kept)}, so those keep the book's values; "
               f"remove them from {css.name} to take the preset's")
-    cast = copy_cast(s['cast'], a.book) if s.get('cast') else None
+    if s.get('kit'):
+        shutil.copy2(STYLES / s['kit'], Path(a.book) / 'lib' / s['kit'])
+        print(f"copied the style's kit: {s['kit']} to {Path(a.book) / 'lib'} (its first lines say how to load it)")
+    cast = None
+    if s.get('cast') and not (STYLES.parent / s['cast']).is_dir():
+        print(f"note: the ready cast assets/{s['cast']} is not on this machine, so none was copied: draw a cast in the style's character look")
+    elif s.get('cast'):
+        cast = copy_cast(s['cast'], a.book)
     if a.style_json:
         rec = {'id': s['id'], 'name': s['name'], 'file': f"assets/styles/{s['id']}.css",
                'characters': s['characters'], 'sample': f"assets/styles/{s['sample']}"}
+        if s.get('kit'):
+            rec['kit'] = s['kit']
         if cast:
             rec['cast'] = cast
         record(a.style_json, rec)

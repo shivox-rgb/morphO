@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clay: day and night</title>
+<!-- A sample for the Clay style (../clay.css, ../clay.js) on a tiny stand-in for the engine's clock. The two clay
+     creatures are drawn here in code, in the style's character look. -->
+<link rel="stylesheet" href="../clay.css">
+<script src="../clay.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: var(--page); color: var(--chalk); font: 600 16px/1.4 var(--ui); display: grid; place-items: center; }
+  main { width: min(96vw, 160vh); }
+  #frame { overflow: hidden; } #stage { display: block; width: 100%; height: auto; }
+  p { display: flex; justify-content: space-between; align-items: center; margin: 14px 6px 0; }
+  .btn { border: 0; padding: 10px 24px; font: 800 17px var(--ui); cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+<div id="frame"><svg id="stage" viewBox="0 0 1600 900" role="img" aria-label="Clay cards on a lavender wall with two round clay creatures"></svg></div>
+<p><span>Clay style · clay.css, clay.js</span><button class="btn" id="sw"></button></p>
+</main>
+<script>
+  const NS = 'http://www.w3.org/2000/svg', SW = 1600, V = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), COL = { chalk: V('--chalk'), quiz: V('--quiz'), task: V('--task') };
+  function mk(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  const ALL = [], TW = [], lin = p => p, io = p => p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+  function st(e) { if (!e._st) { e._st = { x: 0, y: 0, s: 1, r: 0, o: 1 }; ALL.push(e); } return e._st; }
+  function render(e) { const s = e._st, tf = s.x || s.y || s.s !== 1 || s.r ? `translate(${s.x},${s.y}) rotate(${s.r}) scale(${s.s})` : ''; if (tf !== e._tf) { e.setAttribute('transform', tf); e._tf = tf; } if (s.o !== e._o) { e.setAttribute('opacity', s.o); e._o = s.o; } }
+  function put(e, o) { Object.assign(st(e), o); render(e); return e; }
+  function G(p, o = {}) { return put(mk('g', {}, p), o); }
+  function T(p, str, { x = 0, y = 0, size = 30, fill = COL.chalk, weight = 600, anchor = 'start', o = 1 } = {}) { const t = mk('text', { 'font-size': size, fill, 'font-weight': weight, 'text-anchor': anchor, 'font-family': V('--ui') }, p); t.textContent = str; return put(t, { x, y, o }); }
+  function tw(e, to, t0, dur = .6, ease = io) { st(e); TW.push({ e, to, t0, dur, ease }); }
+  function prog(pf, t0, dur, ease = io) { TW.push({ pf, t0, dur, ease }); }
+</script>
+<script>
+  const p = document.getElementById('stage'), D = 14, b = document.getElementById('sw');
+  b.textContent = CLAY.night ? 'Day' : 'Night'; b.onclick = () => { try { localStorage.setItem('morpho:clay-night', CLAY.night ? '0' : '1'); } catch { } location.search = CLAY.night ? '?day' : '?night'; };
+  const w = CLAY.word(p, 'grow', 'A plant grows.', { x: 800, y: 60 }), c1 = CLAY.card(p, { x: 480, y: 292, w: 190, h: 170, fill: CLAY.fill.sky }), c2 = CLAY.card(p, { x: 705, y: 292, w: 190, h: 170, fill: CLAY.fill.mint }), c3 = CLAY.card(p, { x: 930, y: 292, w: 190, h: 170, fill: CLAY.fill.rose });
+  [[c1, 'water', '#e9f8ff', '#3f9fe8'], [c2, 'light', '#fff7cf', '#f5a623'], [c3, 'air', '#ffffff', '#a99be0']].forEach(([c, t, hi, lo], i) => { CLAY.ball(c, { x: 95, y: 66, r: 38, hi, lo }); T(c, t, { x: 95, y: 146, size: 30, weight: 800, anchor: 'middle' }); CLAY.land(c, 1.4 + i * .5); CLAY.press(c, 6 + i * .8); });
+  CLAY.land(w, .4);
+  // a clay creature: soft gradients for volume, a white shine, no outlines; x is its middle, 832 the floor under its feet
+  let n = 0;
+  function grad(p, hi, lo) { const id = 'clay-g' + n++, d = mk('radialGradient', { id, cx: .36, cy: .28, r: .9 }, mk('defs', {}, p)); mk('stop', { offset: 0, 'stop-color': hi }, d); mk('stop', { offset: 1, 'stop-color': lo }, d); return `url(#${id})`; }
+  function creature(x, hi, lo, ears) {
+    const g = G(p, { x, y: 832 }), shade = mk('ellipse', { cy: 4, rx: 104, ry: 15, fill: `rgb(${V('--clay-rgb')})`, 'fill-opacity': .28 }, g), b = G(g), f = grad(g, hi, lo), E = (cx, cy, rx, ry, a) => mk('ellipse', { cx, cy, rx, ry, ...a }, b);
+    for (const s of [-1, 1]) { E(s * 40, -12, 32, 17, { fill: f }); ears === 'long' ? E(s * 42, -292, 21, 62, { fill: f, transform: `rotate(${s * 12} ${s * 42} -240)` }) : E(s * 66, -246, 30, 30, { fill: f }); }
+    E(0, -78, 78, 72, { fill: f }); E(0, -64, 46, 46, { fill: '#fff', 'fill-opacity': .38 }); E(0, -184, 104, 88, { fill: f }); E(-40, -234, 34, 14, { fill: '#fff', 'fill-opacity': .45, transform: 'rotate(-24 -40 -234)' });
+    const arm = [-1, 1].map(s => { const a = G(b, { x: s * 70, y: -112 }); mk('ellipse', { cx: s * 14, cy: 26, rx: 18, ry: 36, fill: f, transform: `rotate(${-s * 24})` }, a); return a; });
+    const eyes = G(b, { y: -186 }), look = G(eyes); for (const s of [-1, 1]) { mk('ellipse', { cx: s * 38, rx: 13, ry: 17, fill: '#2a2054' }, look); mk('circle', { cx: s * 38 - 4, cy: -6, r: 5, fill: '#fff' }, look); E(s * 62, -158, 15, 9, { fill: '#ff8fa8', 'fill-opacity': .55 }); }
+    mk('path', { d: 'M-17,-156 Q0,-134 17,-156', fill: 'none', stroke: '#2a2054', 'stroke-width': 6, 'stroke-linecap': 'round' }, b);
+    const seed = x / 1600, gx = x < 800 ? 7 : -7;
+    prog(q => { const t = q * D, k = Math.max(0, t - 9.6 - seed * .3), hop = k < 2.1 ? Math.abs(Math.sin(k * Math.PI / .7)) : 0, br = Math.sin(t * 2.2 + seed * 9) * .012, bl = (t + seed * 2) % 3.4;
+      put(b, { y: -70 * hop }); b.setAttribute('transform', `translate(0,${-70 * hop}) scale(${1 - br},${1 + br + hop * .03})`);
+      shade.setAttribute('fill-opacity', .28 - hop * .14); put(look, { x: gx, y: -6 }); look.setAttribute('transform', `translate(${gx},-5) scale(1,${bl < .16 ? .12 : 1})`);
+      arm.forEach((a, i) => put(a, { r: (i ? -1 : 1) * (110 * hop + (i === (x < 800 ? 1 : 0) && t > 2 && t < 4.6 ? 92 + 10 * Math.sin(t * 9) : 4 * Math.sin(t * 2.2))) })); }, 0, D, lin);
+  }
+  creature(260, '#ffd9c2', '#f0835f', 'long'); creature(1340, '#d3f5e4', '#3fb08c', 'round');
+  TW.sort((a, c) => a.t0 - c.t0); const snap = ALL.map(e => ({ ...e._st })), start = performance.now(), q = new URLSearchParams(location.search), at = q.has('t') ? +q.get('t') : null;
+  (function frame(now) {
+    const t = at ?? ((now - start) / 1000) % D; ALL.forEach((e, i) => Object.assign(e._st, snap[i]));
+    for (const v of TW) { if (t < v.t0) break; const k = v.ease(v.dur ? Math.min(1, (t - v.t0) / v.dur) : 1); if (v.pf) v.pf(k); else { const s = st(v.e); for (const n in v.to) s[n] += (v.to[n] - s[n]) * k; } }
+    ALL.forEach(render); if (at == null) requestAnimationFrame(frame);
+  })(start);
+</script>
+</body>
+</html>
