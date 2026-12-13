@@ -4,7 +4,8 @@
    scripts/refs.py) loaded first, the page also gets its References view (#references). */
 'use strict';
 // Observe aborted incoming transitions before the first rendering opportunity.
-addEventListener('pagereveal', e => e.viewTransition?.ready.catch(() => {}));
+// In a frame (an LMS runs the book in two) Chromium's renderer crashed during page transitions: skip them there.
+for (const type of ['pageswap', 'pagereveal']) addEventListener(type, ({ viewTransition: v }) => { v?.ready.catch(() => {}); if (window.top !== window) v?.skipTransition(); });
 
 const Contents = (() => {
   // Interface text in the page's <html lang>, as in the lessons; missing keys fall back to English.
@@ -76,7 +77,7 @@ const Contents = (() => {
   // the same lookup as translate() in engine.js (the two pages never load each other's file): keep them in step
   const LANGUAGE = (document.documentElement.lang || 'en').toLowerCase().split('-')[0];
   // right-to-left interface languages, as RTL_LANGUAGES in engine.js: keep them in step
-  if (!document.documentElement.dir && ['ar'].includes(LANGUAGE)) document.documentElement.dir = 'rtl';
+  if (!document.documentElement.dir && ['ar', 'he', 'fa', 'ur'].includes(LANGUAGE)) document.documentElement.dir = 'rtl';
   function translate(key, vars = {}) {
     const language = TRANSLATIONS[LANGUAGE]?.[key] !== undefined ? LANGUAGE : 'en';
     let text = TRANSLATIONS[language][key] ?? key;
@@ -205,7 +206,8 @@ const Contents = (() => {
           heading?.focus({ preventScroll: true });
         }
       };
-      if (animate && document.startViewTransition && !reduced && !CSS.supports('-moz-orient', 'inline')) {
+      // In a frame, the same crash as the page transitions above: swap at once.
+      if (animate && document.startViewTransition && !reduced && window.top === window && !CSS.supports('-moz-orient', 'inline')) {
         const transition = document.startViewTransition(apply);
         // Navigation can interrupt either promise; the new view is already applied.
         transition.ready.catch(() => {});
@@ -233,9 +235,9 @@ const Contents = (() => {
   // units: [[unit title, [[chapter title, minutes], ...], { unit, chapter, sample, href }?], ...]. Chapters are numbered in
   // order from start (a book whose scope starts mid-way keeps the original numbers in its folders, and may show them
   // from start.label). hues: one colour per unit, cycling.
-  function book({ units, start = { unit: 1, chapter: 1 }, hues = HUES, progressKey, ink } = {}) {
+  function book({ units, start = {}, hues = HUES, progressKey, ink } = {}) {
     translatePage();
-    contents(units, start, hues, progress(progressKey ?? 'animebook:progress:' + new URL('.', location.href).pathname));
+    contents(units, { ...start, unit: start.unit ?? 1, chapter: start.chapter ?? 1 }, hues, progress(progressKey ?? 'animebook:progress:' + new URL('.', location.href).pathname));
     references();
     guides(ink || getComputedStyle(document.documentElement).getPropertyValue('--chalk').trim() || '#ece8dc');
     views();
