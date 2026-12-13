@@ -53,9 +53,12 @@ const BEATS = [
    30 % under the voices. Leave it out for a silent film; a scene can mute its music for a moment with
    window.MUSIC_OFF = { sceneId: t => boolean }. */
 // music('audio/bgm/theme.mp3', ['scene1', 'scene2'], .3);
-// Build every puppet and prop once at load, off screen, so their bitmaps are ready before the first beat needs them.
-paperWarm(g => { kidPuppet(g); catPuppet(g); });
-boot();
+// Build every puppet and prop once at load, off screen, so their bitmaps are ready before the first beat needs them, and
+// hold the chapter behind the engine's loading screen until those, the baked sets and pieces and the first sounds are in:
+// on a first visit a puppet drawn before its pictures arrive shows half-drawn. List any other picture the chapter
+// draws in images (an image model's painting, a prop) and the fonts it uses. A long book waits only for its first scenes:
+// paperImages(['home', 'wood']).
+preload({ images: paperImages(), wait: paperWarm(g => { kidPuppet(g); catPuppet(g); }) }).then(boot);
 </script>
 </body>
 </html>

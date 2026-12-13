@@ -32,6 +32,16 @@ button[hidden] { display: none; }
 #ui { position: absolute; left: 0; top: 0; width: var(--sw, 1600px); height: var(--sh, 900px); pointer-events: none; }
 #ui > * { pointer-events: auto; }
 
+/* The loading screen preload() shows over everything until the first beats' pictures and sounds are in. */
+.loader { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px;
+  background: radial-gradient(ellipse at 50% 40%, var(--board), var(--page) 75%); color: var(--chalk); font-family: var(--ui); text-align: center; transition: opacity .45s ease; }
+.loader.gone { opacity: 0; pointer-events: none; }
+.loader p { margin: 0; }
+.load-k { font-size: clamp(13px, 1.8vw, 18px); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--quiz); }
+.load-t { font-size: clamp(24px, 4.6vw, 48px); font-weight: 600; text-wrap: balance; }
+.load-bar { width: min(70vw, 420px); height: 12px; border-radius: 8px; background: color-mix(in srgb, var(--chalk) 14%, transparent); overflow: hidden; }
+.load-bar i { display: block; width: 0; height: 100%; border-radius: 8px; background: var(--task); transition: width .2s; }
+.load-line { font-size: clamp(13px, 1.9vw, 18px); color: var(--dim); }
 .cover { position: absolute; left: 0; top: 0; width: var(--sw, 1600px); height: var(--sh, 900px); display: grid; place-items: center; background: color-mix(in srgb, var(--page) 50%, transparent); border: 0; cursor: pointer; }
 .cover[hidden] { display: none; }
 .cover > div { display: flex; flex-direction: column; align-items: center; }

@@ -216,6 +216,17 @@ const RES = 4, bakedReady = new Map(), bakedJobs = new Map(), PAPER_EXTRA = []; 
 // Pieces baked ahead of time (SKILL/scripts/bake_puppets.py): img/puppets/<hash>.webp, listed in
 // window.BAKED. A piece missing from it (just edited) is baked here in the browser; ?bake ignores the list.
 const BAKED = new URLSearchParams(location.search).has('bake') ? {} : (window.BAKED || {});
+// Every baked picture the book can draw (each set's layers, sharp and soft, and the baked puppet pieces), for the engine's
+// loading screen: preload({ images: paperImages() }). paperImages(['home', 'wood']) takes only those sets.
+function paperImages(sets = Object.keys(window.SETS || {})) {
+  const urls = [];
+  for (const name of sets) for (const L of (window.SETS || {})[name] || []) {
+    urls.push(`../img/sets/${name}/${L.name}.webp`);
+    if (L.soft) urls.push(`../img/sets/${name}/${L.name}-soft.webp`);
+  }
+  for (const file of Object.values(BAKED)) urls.push(`../img/puppets/${file}`);
+  return urls;
+}
 const keyHash = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
 const isLive = e => e.hasAttribute('data-p') || ['eyeO', 'eyeC', 'mouth'].some(c => e.classList.contains(c));
 function rasterize(svg, w, h) {

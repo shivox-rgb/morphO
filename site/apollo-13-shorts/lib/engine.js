@@ -27,6 +27,7 @@ const TRANSLATIONS = {
     paused: 'Paused. Press space or click to continue.',
     soundFailed: 'Sound could not play. The lesson continues with the on-screen text.',
     startLesson: 'Start lesson', startFilm: 'Play', aboutMinutesFilm: 'About {n} minutes, with sound.', coverKeys: 'Press {space} to start, {help} for shortcuts.', spaceKey: 'Space',
+    loadingPictures: 'Getting the pictures ready… {n}%', loadingSounds: 'Getting the sounds ready… {n}%', loadingDone: "Let's go!",
     chapterNumber: 'Chapter {n}', aboutMinutes: 'About {n} minutes, with sound and quick checks.',
     allChapters: 'All chapters', playLabel: 'Play or pause (space)', backLabel: 'Previous step (left arrow)', restartLabel: 'Restart lesson',
     checksInLesson: 'Quick checks and practice are in the interactive lesson.',
@@ -63,6 +64,7 @@ const TRANSLATIONS = {
     paused: 'Пауза. Нажмите пробел или щёлкните, чтобы продолжить.',
     soundFailed: 'Звук не воспроизводится. Урок продолжится с текстом на экране.',
     startLesson: 'Начать урок', startFilm: 'Смотреть', aboutMinutesFilm: { one: 'Около {n} минуты, со звуком.', few: 'Около {n} минут, со звуком.', many: 'Около {n} минут, со звуком.', other: 'Около {n} минуты, со звуком.' }, coverKeys: '{space} — начать, {help} — горячие клавиши.', spaceKey: 'Пробел',
+    loadingPictures: 'Готовим картинки… {n}%', loadingSounds: 'Готовим звук… {n}%', loadingDone: 'Поехали!',
     chapterNumber: 'Глава {n}',
     aboutMinutes: { one: 'Около {n} минуты, со звуком и проверками.', few: 'Около {n} минут, со звуком и проверками.',
       many: 'Около {n} минут, со звуком и проверками.', other: 'Около {n} минуты, со звуком и проверками.' },
@@ -101,6 +103,7 @@ const TRANSLATIONS = {
     paused: '已暂停。按空格键或点击继续。',
     soundFailed: '声音无法播放。课程将借助屏幕上的文字继续。',
     startLesson: '开始上课', startFilm: '播放', aboutMinutesFilm: '约 {n} 分钟，有配音。', coverKeys: '按 {space} 开始，按 {help} 查看快捷键。', spaceKey: '空格',
+    loadingPictures: '正在准备图片… {n}%', loadingSounds: '正在准备声音… {n}%', loadingDone: '开始吧！',
     chapterNumber: '第 {n} 章', aboutMinutes: '约 {n} 分钟，含配音和随堂小测。',
     allChapters: '全部章节', playLabel: '播放或暂停（空格）', backLabel: '上一步（左方向键）', restartLabel: '重新开始本课',
     checksInLesson: '小测验和练习在互动课程里。',
@@ -137,6 +140,7 @@ const TRANSLATIONS = {
     paused: '一時停止中。スペースキーかクリックで再開します。',
     soundFailed: '音声を再生できません。画面の文字で授業を続けます。',
     startLesson: '授業を始める', startFilm: '再生', aboutMinutesFilm: '約{n}分、音声つき。', coverKeys: '{space} で開始、{help} でショートカット一覧。', spaceKey: 'スペース',
+    loadingPictures: '絵を準備しています… {n}%', loadingSounds: '音を準備しています… {n}%', loadingDone: 'はじめよう！',
     chapterNumber: '第{n}章', aboutMinutes: '約{n}分、音声と確認問題つき。',
     allChapters: 'すべての章', playLabel: '再生／一時停止（スペース）', backLabel: '前のステップ（左矢印）', restartLabel: '授業を最初から',
     checksInLesson: '確認問題と練習はインタラクティブな授業の中にあります。',
@@ -175,6 +179,7 @@ const TRANSLATIONS = {
     paused: 'متوقف مؤقتاً. اضغط مفتاح المسافة أو انقر للمتابعة.',
     soundFailed: 'تعذّر تشغيل الصوت. يستمر الدرس بالنص المعروض على الشاشة.',
     startLesson: 'ابدأ الدرس', startFilm: 'تشغيل',
+    loadingPictures: 'نجهّز الصور… {n}٪', loadingSounds: 'نجهّز الأصوات… {n}٪', loadingDone: 'هيا بنا!',
     aboutMinutesFilm: { one: 'نحو دقيقة، مع الصوت.', two: 'نحو دقيقتين، مع الصوت.', few: 'نحو {n} دقائق، مع الصوت.',
       many: 'نحو {n} دقيقة، مع الصوت.', other: 'نحو {n} دقيقة، مع الصوت.' },
     coverKeys: 'اضغط {space} للبدء، و{help} للاختصارات.', spaceKey: 'المسافة',
@@ -2366,6 +2371,63 @@ const fit = () => document.documentElement.style.setProperty('--k', document.ful
 addEventListener('resize', fit);
 fit();
 
+// preload({ draw, images, fonts, clips, wait, timeout }) -> Promise: a loading screen over the page until what the first beats
+// need is here, then boot: preload({ draw: p => hero(p) }).then(boot). On a first visit, pictures still arriving when the
+// first beats draw show as half-drawn figures and empty sets. `draw` draws into a group off the stage whatever the chapter
+// shows (each of its figures once): every <image> it makes is fetched. It also takes every picture URL in `images` (all are
+// decoded, and kept so the decode is not dropped), each font in `fonts` ('600 40px Oswald'), the first `clips` narration clips (2), a film's
+// music, the effects sfx() already fetches, and any promise in `wait` (a kit's own warm-up, such as paperWarm()), six at a
+// time. A picture that cannot load is named in the console and does not hold the chapter; after `timeout` seconds (30) it
+// starts anyway and the rest keeps loading. A chapter ready within .25 s shows no screen; on a second visit only the decoding is left.
+// A review frame (?beat=N) and a test tool's browser start at once, as without it; ?loading waits there as for a reader,
+// and ?loading=show shows the screen at once, to look at it.
+function preload({ draw = null, images = [], fonts = [], clips = 2, wait = [], timeout = 30 } = {}) {
+  const qs = new URLSearchParams(location.search), asReader = qs.has('loading'), keep = window._preloaded ??= [];
+  const id = b => Array.isArray(b) ? b[0] : b.id, film = CHAPTER.film || !BEATS.some(b => Array.isArray(b) ? b[3]?.ask : b.ask);
+  if (draw) {   // attached, since a figure may measure itself; what it leaves in the timeline goes at boot's first seek
+    const off = mk('svg', { width: 1, height: 1, style: 'position:absolute;left:-10px;top:-10px' }); document.body.append(off);
+    draw(mk('g', {}, off)); images = [...images, ...[...off.querySelectorAll('image')].map(i => i.getAttribute('href')).filter(u => u && !u.startsWith('data:'))]; off.remove();
+  }
+  const get = url => fetch(url).then(r => r.ok ? r.blob() : null);
+  const jobs = [
+    ...[...new Set(images)].map(u => ['p', () => { const im = new Image(); keep.push(im); im.src = u; return im.decode().catch(() => console.error(`preload: no picture ${u}`)); }]),
+    ...fonts.map(f => ['p', () => document.fonts.load(f)]),
+    ...[].concat(wait).map(w => ['p', () => w]),
+    // the address the player asks for (its ?v= is the clip's length), so the browser keeps one copy for both
+    ...BEATS.slice(0, clips).map(id).filter(b => window.TIMINGS?.[b] && !TIMINGS[b].silent).map(b => ['s', () => get(`audio/${CHAPTER.language || 'en'}/${b}.mp3?v=${TIMINGS[b].dur ?? ''}`)]),
+    ...(film ? SND.bgm.map(m => ['s', () => get(m.n)]) : []),
+    ...Object.values(SND.buf).map(s => ['s', () => s.data]),
+  ];
+  let done = 0, over = false, screen = null, paint = () => {};
+  const open = () => {
+    if (over) return;
+    const bar = h('i'), line = h('p', 'load-line');
+    screen = h('div', 'loader', [h('p', 'load-k', translate('chapterNumber', { n: CHAPTER.label ?? CHAPTER.number })), h('p', 'load-t', pageText(CHAPTER.title)), h('div', 'load-bar', [bar]), line]);
+    screen.setAttribute('role', 'progressbar'); screen.setAttribute('aria-label', CHAPTER.title);
+    paint = () => {
+      const n = Math.round(100 * done / jobs.length), kind = jobs[done]?.[0];
+      bar.style.width = `${n}%`; screen.setAttribute('aria-valuenow', n);
+      line.textContent = over || !kind ? translate('loadingDone') : translate(kind === 's' ? 'loadingSounds' : 'loadingPictures', { n: num(n) });
+    };
+    paint(); document.body.append(screen);
+  };
+  const hush = e => { if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key !== 'Tab') { e.stopImmediatePropagation(); if (e.key === ' ') e.preventDefault(); } };
+  const ready = new Promise(resolve => {
+    const finish = () => {
+      if (over) return; over = true; clearTimeout(late); clearTimeout(stop); removeEventListener('keydown', hush, true);
+      if (done < jobs.length) console.warn(`preload: ${jobs.length - done} of ${jobs.length} files still loading after ${timeout} s; starting without them`);
+      paint(); resolve();
+      if (screen) setTimeout(() => { screen.classList.add('gone'); setTimeout(() => screen.remove(), 500); }, 250);
+    };
+    const late = setTimeout(open, qs.get('loading') === 'show' ? 0 : 250), stop = setTimeout(finish, timeout * 1000), queue = [...jobs];
+    addEventListener('keydown', hush, true);   // the player has no beat to play yet
+    const worker = async () => { while (queue.length) { try { await queue.shift()[1](); } catch { /* the chapter plays without it */ } done++; if (!over) paint(); } };
+    if ((navigator.webdriver || qs.has('beat')) && !asReader) { over = true; clearTimeout(late); clearTimeout(stop); removeEventListener('keydown', hush, true); resolve(); }
+    Promise.all(Array.from({ length: 6 }, worker)).then(finish);
+  });
+  return ready;
+}
+
 // Start the lesson once the chapter page has defined CHAPTER and BEATS.
 // ?beat=N&t=S opens a paused frame, for reviewing a single moment.
 function boot() {
@@ -2426,7 +2488,7 @@ return { TRANSLATIONS, PORTRAIT, SW, SH, LANGUAGE, translate, DECIMAL_SIGN, isSh
   show, hide, draw, pop, pulse, stream, mix, evalTo, soft, clockRun, camera, scene, S, AXIS, X, Y0, num, reset, tick,
   dot, arrow, panel, retire, header, fx, fxp, finishFx, pulseFx, shakeFx, floatText, TF, $, kbd, sources, uiW, SCORE,
   h, rich, card, mascotEl, quiz, qlayer, keyAct, choice, mcq, tap, tapEls, pickEls, findWords, FIND, findMouth, findSaw, grid, rat, gcd, lowest, blanks,
-  SND, P, HOLD, clearCards, seek, seekInto, start, setSpeed, setPlaying, setCaptions, captionCues, hideCover, restart, boot,
+  SND, P, HOLD, clearCards, seek, seekInto, start, setSpeed, setPlaying, setCaptions, captionCues, hideCover, restart, boot, preload,
   finishCard };
 })();
 
@@ -2455,7 +2517,7 @@ const TRANSLATIONS = ENGINE.TRANSLATIONS, PORTRAIT = ENGINE.PORTRAIT, SW = ENGIN
   findWords = ENGINE.findWords, FIND = ENGINE.FIND, findMouth = ENGINE.findMouth, findSaw = ENGINE.findSaw, grid = ENGINE.grid, rat = ENGINE.rat, gcd = ENGINE.gcd, lowest = ENGINE.lowest, blanks = ENGINE.blanks,
   SND = ENGINE.SND, P = ENGINE.P, HOLD = ENGINE.HOLD, clearCards = ENGINE.clearCards, seek = ENGINE.seek,
   seekInto = ENGINE.seekInto, start = ENGINE.start, setSpeed = ENGINE.setSpeed, setPlaying = ENGINE.setPlaying,
-  setCaptions = ENGINE.setCaptions, hideCover = ENGINE.hideCover, restart = ENGINE.restart, boot = ENGINE.boot;
+  setCaptions = ENGINE.setCaptions, hideCover = ENGINE.hideCover, restart = ENGINE.restart, boot = ENGINE.boot, preload = ENGINE.preload;
 // Hooks: scorm-bridge.js wraps these two, and the engine calls progress() through this global.
 let finishCard = ENGINE.finishCard;
 // Per-book progress shared with the cover/contents at the parent URL folder.

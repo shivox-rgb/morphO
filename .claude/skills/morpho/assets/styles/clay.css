@@ -90,3 +90,4 @@
   :root #bar { border-radius: 0 0 24px 24px; gap: 4px; }
   :root #bar .icon, :root #bar .icon.speed { width: 34px; border-radius: 12px; }
 }
+.load-bar i { background: linear-gradient(var(--btn-1), var(--btn-2)); }   /* the loading screen of engine.js preload() */
