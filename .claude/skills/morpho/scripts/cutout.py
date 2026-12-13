@@ -19,6 +19,10 @@ Writes OUT/<name>.webp (cropped to the piece) and OUT/pieces.json: each piece's 
 it. --sheet writes a contact sheet of every piece on dark, light and checked grounds with its name and size: look at it
 after every batch, for a fringe on the dark ground, holes, and a part of the figure that went see-through.
 
+A picture that already has a transparent background (a PNG from a background remover, such as Higgsfield's
+image_background_remover, 1 credit) is split as it is, with no key. Use that for a white, glossy or chrome figure: on a
+key colour it mirrors the key and comes out patchy, so draw it on plain mid-grey and remove the background instead.
+
 Says what it could not do: a picture whose border is not one flat colour stops with the colours it found; a piece that
 touches the picture's edge was cut off by the frame (ask for more room around it); a piece with see-through patches
 inside has colours near the key (a purple coat on magenta): pick another key colour and generate it again.
@@ -113,11 +117,15 @@ def main():
     meta = json.loads(jf.read_text()) if jf.exists() else {}
     made, bad = [], 0
     for src in a.src:
-        p = np.asarray(Image.open(src).convert('RGB')).astype(float)
-        k = np.array([int(a.key.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4)], float) if a.key else border_key(p)
-        rgba = unkey(p, k)
+        im0 = Image.open(src)
+        if not a.key and 'A' in im0.getbands() and np.asarray(im0.getchannel('A')).min() < 250:
+            rgba, k = np.asarray(im0.convert('RGBA')).astype(float), None   # already cut out (a background remover)
+        else:
+            p = np.asarray(im0.convert('RGB')).astype(float)
+            k = np.array([int(a.key.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4)], float) if a.key else border_key(p)
+            rgba = unkey(p, k)
         found, specks = pieces(rgba, a.split, a.min)
-        if not found: print(f'{src.name}: nothing but the key colour {hexs(k)} in it'); bad += 1; continue
+        if not found: print(f'{src.name}: nothing in it but ' + (f'the key colour {hexs(k)}' if k is not None else 'transparency')); bad += 1; continue
         if names and len(names) != len(found):
             print(f'{src.name}: {len(found)} pieces but {len(names)} names: the pieces are numbered below; name them all')
             names = None
@@ -137,7 +145,9 @@ def main():
             if x0 == 0 or y0 == 0 or x1 == W or y1 == H: warn.append('touches the picture\'s edge: cut off by the frame? ask for more room round it')
             inner = nd.binary_erosion(piece[..., 3] > 8, iterations=6)
             holes = (inner & (piece[..., 3] < 200)).sum() / max(1, inner.sum())
-            if holes > .005: warn.append(f'{holes:.1%} of its inside is part see-through: colours near the key {hexs(k)}; generate it on another key')
+            if holes > .005: warn.append(f'{holes:.1%} of its inside is part see-through: ' + (
+                f'colours near the key {hexs(k)}; generate it on another key' if k is not None else
+                'the background remover took part of the figure; generate it again on a plainer ground'))
             print(f'{name:16s} from {src.name}: centre {(x0 + x1) / 2:.0f},{(y0 + y1) / 2:.0f}  box {x0},{y0} {x1 - x0}x{y1 - y0}'
                   + ''.join(f'\n  WARNING {w}' for w in warn))
             bad += bool(warn); made.append((name, im))

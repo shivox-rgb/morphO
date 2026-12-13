@@ -1,0 +1,92 @@
+/* morphO style: Clay (light, with its own night). Soft 3D clay: lavender light, thick rounded cards that look pressed
+   out of clay (a bright top edge, a soft coloured shadow), violet buttons, and a floor along the foot of the stage for
+   the cast to stand on. At night the same shapes turn deep navy and teal. The reader switches with the moon button
+   that lib/clay.js adds to the player bar; clay.js also draws cards, word cards and chips in this look on the stage.
+
+   Load order in a chapter: clay.js BEFORE engine.js (it sets day or night before the engine reads the palette). */
+:root {
+  --page: #b9a9ee; --board: #cdc0f7; --panel: #fffaff; --edge: #c8bbee;
+  --chalk: #2a2054; --dim: #51467f; --faint: #9587cb;
+  --task: #a63c0c; --quiz: #5a3fd0; --good: #17703d; --bad: #b81f45;
+  --on-fill: #ffffff; --vignette: rgba(96, 72, 170, .10); color-scheme: light;
+  --rule: #e6dff6; --track: #b3a3ea; --track-ask: #a08be6;
+  --bar-edge: #d9cff5; --hover: #efe9fb; --veil: #8d7ad2;
+  --ui: "Nunito", "Avenir Next Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, Arial, sans-serif;
+
+  --board-top: #d6cbfa; --floor: #ab96e9; --floor-low: #9c86e0;
+  --btn-1: #8d74ea; --btn-2: #6a50cf;                          /* a clay button, top to foot */
+  --clay-rgb: 88, 64, 165; --shine: rgba(255, 255, 255, .9);   /* the shadow's colour, the bright top edge */
+  --clay: 0 18px 34px rgba(var(--clay-rgb), .26), 0 4px 8px rgba(var(--clay-rgb), .16), inset 0 3px 3px var(--shine), inset 0 -6px 10px rgba(var(--clay-rgb), .14);
+  /* fills for clay.js: CLAY.fill.sky, mint, rose, sun, lilac */
+  --clay-sky: #dfeaff; --clay-mint: #e0f5cd; --clay-rose: #ffe3ec; --clay-sun: #fff0c9; --clay-lilac: #ebe3ff;
+}
+:root[data-night] {
+  --page: #24364d; --board: #30465f; --panel: #3b5570; --edge: #547390;
+  --chalk: #f3f8ff; --dim: #c0d1e1; --faint: #7d98b1;
+  --task: #ffd071; --quiz: #7be6e2; --good: #8be8ab; --bad: #ffa9b4;
+  --on-fill: #10283a; --vignette: rgba(6, 14, 28, .30); color-scheme: dark;
+  --rule: #4b6782; --track: #4a6681; --track-ask: #3f7f8b;
+  --bar-edge: #46617c; --hover: #46617d; --veil: #14233a;
+  --board-top: #3d5773; --floor: #243850; --floor-low: #1d2f45;
+  --btn-1: #2f9aa0; --btn-2: #1b6c76;
+  --clay-rgb: 8, 18, 36; --shine: rgba(255, 255, 255, .26);
+  --clay-sky: #46668a; --clay-mint: #3f7467; --clay-rose: #6b587c; --clay-sun: #6f6550; --clay-lilac: #55618f;
+}
+
+:root #frame { border-radius: 40px; box-shadow: 0 34px 80px rgba(var(--clay-rgb), .42), inset 0 3px 3px var(--shine); }
+/* the wall, and the floor from y = 772 down: the cast stands with its feet near y = 830 */
+:root #stage { background:
+  linear-gradient(180deg, transparent 0 772px, var(--shine) 772px 774px, var(--floor) 777px, var(--floor-low) 900px),
+  radial-gradient(60% 62% at 26% 6%, var(--board-top), transparent 75%),
+  radial-gradient(75% 75% at 50% 45%, transparent 60%, var(--vignette)), var(--board); }
+
+:root .cover { background: color-mix(in srgb, var(--board) 45%, transparent); backdrop-filter: blur(5px); }
+:root .cover-k { color: var(--quiz); font-weight: 800; letter-spacing: .1em; }
+:root .cover-t { font: 900 78px/1.08 var(--ui); letter-spacing: -.02em; }
+:root .cover .go, :root .btn.go { background: linear-gradient(var(--btn-1), var(--btn-2)); color: #fff; box-shadow: var(--clay); font-weight: 800; }
+:root .paused-mark div { background: var(--panel); color: var(--chalk); box-shadow: var(--clay); font-weight: 700; }
+
+:root .card { border-radius: 36px; background: var(--panel); border: 0; border-inline-start: 0; box-shadow: var(--clay); }
+:root .kicker { font-weight: 800; }
+:root .prompt { font-weight: 700; }
+:root .opt { border: 3px solid transparent; border-radius: 26px; background: var(--clay-lilac); color: var(--chalk); font-weight: 800;
+  box-shadow: 0 8px 16px rgba(var(--clay-rgb), .20), inset 0 2px 2px var(--shine), inset 0 -5px 8px rgba(var(--clay-rgb), .13); }
+:root .opt:hover:not(:disabled) { border-color: var(--quiz); }
+:root .opt:active:not(:disabled), :root .btn:active:not(:disabled) { transform: translateY(2px); }
+:root .opt[aria-pressed="true"] { background: linear-gradient(var(--btn-1), var(--btn-2)); border-color: transparent; color: #fff; }
+:root .opt.good { border-color: var(--good); }
+:root .opt.bad { border-color: var(--bad); background: var(--clay-rose); }
+:root .btn { border-radius: 24px; background: linear-gradient(var(--btn-1), var(--btn-2)); color: #fff; font-weight: 800; box-shadow: var(--clay); }
+:root .btn.quiet { background: var(--clay-lilac); color: var(--chalk); border: 0; }
+:root .btn:disabled { background: var(--edge); color: var(--dim); box-shadow: none; }
+
+/* a practice question fills one big card, its buttons on the floor below; the score has a card of its own.
+   CLAY.side(340) at the top of a chapter keeps 340 px free at the card's end for someone who reacts to the answers */
+:root .card.screen { isolation: isolate; }
+:root .card.screen:not(.sort):not(.fin)::before { content: ""; position: absolute; z-index: -1; inset: 30px; inset-inline: 40px var(--practice-side, 40px); bottom: 134px; border-radius: 44px; background: var(--panel); box-shadow: var(--clay); }
+:root .card.screen:not(.sort):not(.fin) { padding: 66px 90px 146px; padding-inline-end: calc(var(--practice-side, 40px) + 50px); }
+:root .card.screen:not(.sort):not(.fin) > .body { padding: 8px 14px 26px; margin-inline: -14px; }
+:root .screen .opts { flex-direction: column; align-items: stretch; gap: 18px; max-width: 900px; }
+:root .screen .grid .opts { flex-direction: row; max-width: none; gap: 10px; }
+:root .card.screen .prompt { font-size: 44px; font-weight: 800; }
+:root .screen .opts .opt { font-size: 28px; min-height: 76px; padding: 8px 30px; }
+:root .screen .grid .opt { font-size: 23px; min-height: 52px; padding: 4px 22px; }
+:root .screen:not(.sort):not(.fin) .acts { inset-inline-end: calc(var(--practice-side, 40px) + 20px); bottom: 40px; }
+:root .screen .acts .btn { padding: 14px 34px; font-size: 26px; }
+:root .fin .finwrap { width: 640px; height: auto; margin: auto; padding: 34px 40px 44px; border-radius: 48px; background: var(--panel); box-shadow: var(--clay); }
+:root .card.fin .finwrap .prompt { font: 900 52px/1.1 var(--ui); letter-spacing: -.02em; }
+
+:root #bar { background: var(--panel); border-top: 1px solid var(--bar-edge); }
+:root .icon { border: 0; border-radius: 16px; background: var(--clay-lilac); font-weight: 800;
+  box-shadow: 0 5px 10px rgba(var(--clay-rgb), .20), inset 0 2px 2px var(--shine), inset 0 -3px 5px rgba(var(--clay-rgb), .13); }
+:root .seg { border-radius: 8px; }
+:root .seg i, :root .seg.ask i { background: linear-gradient(var(--btn-1), var(--btn-2)); }
+
+:root .help { background: color-mix(in srgb, var(--veil) 60%, transparent); backdrop-filter: blur(8px); }
+:root .help-box { border-radius: 40px; background: var(--panel); border: 0; box-shadow: var(--clay); }
+:root .caption { background: var(--panel); color: var(--chalk); border: 0; border-radius: 26px; font-weight: 700; box-shadow: var(--clay); }
+:root.full #frame { border-radius: 0; }
+@media (max-width: 700px) {   /* one more button than the engine's own: keep them all on one line of a phone */
+  :root #bar { border-radius: 0 0 24px 24px; gap: 4px; }
+  :root #bar .icon, :root #bar .icon.speed { width: 34px; border-radius: 12px; }
+}

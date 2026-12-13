@@ -43,6 +43,7 @@ The same lesson in four styles:
 | Style | Mood | Good for |
 |---|---|---|
 | Glass · Glass Night | frosted cards in lavender light, or deep indigo with neon | maths, science, tech |
+| Clay | soft 3D clay: lavender by day, navy and teal by night with one button | any school subject |
 | Enchanted | a forest at golden hour, fireflies, gold | fairy tales, adventure, nature |
 | Paper Collage | scrapbook paper, gingham, polka dots | young children, crafts |
 | Kawaii Sticker | pastel, chibi, thick outlines | young readers, early maths |
