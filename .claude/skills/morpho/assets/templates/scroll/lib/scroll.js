@@ -122,27 +122,66 @@ function geoPaths(L, kx = 1) {
 
 /* ---------- drawing helpers (screen px) ---------- */
 const fs = n => n * U;   // a type size in the page's unit: ~1/100 of the graphic's shorter side, within bounds
+// A label reads right to left as the engine's stage text does: when its first letter is Arabic or Hebrew, and on a
+// right-to-left page (<html dir="rtl">) also when a Latin word opens it but its Arabic words are at least as many
+// ('Newton قال ذلك'; not 'The word is كتاب.'). Digits decide nothing. align stays where the label sits (left, center,
+// right); a label that begins with U+200F reads right to left, with U+200E left to right, whatever its words. Arabic
+// letters join and have no italic: no spacing, no slant.
+const RTL_LETTER = /(?=\p{L})[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
+const isRTL = str => {
+  const s = String(str ?? ''), c = s.match(/\p{L}/u);
+  if (s[0] === '\u200F' || s[0] === '\u200E') return s[0] === '\u200F';
+  if (!c) return false;
+  if (RTL_LETTER.test(c[0])) return true;
+  if (document.documentElement.dir !== 'rtl') return false;
+  const words = s.split(/\s+/).filter(w => /\p{L}/u.test(w)), rtl = words.filter(w => RTL_LETTER.test(w)).length;
+  return rtl > 0 && 2 * rtl >= words.length;
+};
+const PLACE = { start: 'left', end: 'right' };
 function text(str, x, y, { size = 4, font = KEYF, weight = 500, fill = C.ink, align = 'left', base = 'alphabetic', a = 1, italic = false, spacing = 0 } = {}) {
   if (a <= 0) return;
-  ctx.globalAlpha = a; ctx.fillStyle = fill; ctx.textAlign = align; ctx.textBaseline = base;
-  ctx.font = `${italic ? 'italic ' : ''}${weight} ${fs(size)}px ${font}`;
-  if ('letterSpacing' in ctx) ctx.letterSpacing = spacing ? `${spacing * fs(size)}px` : '0px';
+  const rtl = isRTL(str), dir0 = ctx.direction;
+  ctx.globalAlpha = a; ctx.fillStyle = fill; ctx.textAlign = PLACE[align] || align; ctx.textBaseline = base;
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  ctx.font = `${italic && !rtl ? 'italic ' : ''}${weight} ${fs(size)}px ${font}`;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = spacing && !rtl ? `${spacing * fs(size)}px` : '0px';
   ctx.fillText(str, x, y);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; ctx.direction = dir0;   // a story's own fillText after a label draws as it did before it
 }
 // a label on a paper chip, kept inside the canvas: a label near the edge slides in rather than losing its words
 function chip(str, x, y, { size = 3.6, fill = C.ink, bg = C.paper, align = 'left', a = 1, font = KEYF, weight = 500 } = {}) {
   if (a <= 0) return;
+  const spacing = isRTL(str) ? 0 : .06;
   ctx.font = `${weight} ${fs(size)}px ${font}`;
-  if ('letterSpacing' in ctx) ctx.letterSpacing = `${.06 * fs(size)}px`;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing * fs(size)}px`;
   const w = ctx.measureText(str).width, pad = fs(size) * .45, h = fs(size) * 1.5;
   const x0 = clamp(align === 'center' ? x - w / 2 - pad : align === 'right' ? x - w - 2 * pad : x, 4, Math.max(4, cw - w - 2 * pad - 4));
   ctx.globalAlpha = a * .94; ctx.fillStyle = bg; ctx.fillRect(x0, y - h / 2, w + 2 * pad, h);
-  text(str, x0 + pad, y, { size, fill, base: 'middle', a, font, weight, spacing: .06 });
+  text(str, x0 + pad, y, { size, fill, base: 'middle', a, font, weight, spacing });
 }
 function dot(x, y, r, fill, a = 1) { if (a <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
 function ring(x, y, r, stroke, w, a = 1) { if (a <= 0) return; ctx.globalAlpha = a; ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
 function veil(fill, a) { if (a <= 0) return; toScreen(); ctx.globalAlpha = a; ctx.fillStyle = fill; ctx.fillRect(0, 0, cw, chh); ctx.globalAlpha = 1; }
+// a path through world points [[x, y], …] (a ship's route, a front line): R.at(u) is the point a fraction u of its
+// length along it, R.stroke(V, u0, u1, colour, width, a, dash) draws the stretch from u0 to u1 in view V, so a line that
+// grows as the reader scrolls is R.stroke(V, 0, ramp(P, a, b), …). After Apollo 13's scroll page (its story.js pointAt)
+function polyline(pts) {
+  if (!Array.isArray(pts) || pts.length < 2) { console.error(`scroll.js: polyline() needs two points or more, not ${JSON.stringify(pts)?.slice(0, 60)}`); pts = [[0, 0], [0, 0]]; }
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = cum[cum.length - 1] || 1;
+  const at = u => { const d = clamp(u) * L; let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
+    const t = (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [lerp(pts[i - 1][0], pts[i][0], t), lerp(pts[i - 1][1], pts[i][1], t)]; };
+  const stroke = (V, u0, u1, colour, width, a = 1, dash) => {
+    if (a <= 0 || u1 <= u0) return;
+    ctx.beginPath(); let [x, y] = at(u0); ctx.moveTo(V.sx(x), V.sy(y));
+    for (let i = 0; i < pts.length; i++) { const u = cum[i] / L; if (u > u0 && u < u1) ctx.lineTo(V.sx(pts[i][0]), V.sy(pts[i][1])); }
+    [x, y] = at(u1); ctx.lineTo(V.sx(x), V.sy(y));
+    ctx.globalAlpha = a; ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineCap = 'round'; ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  };
+  return { at, stroke, length: L };
+}
 // a picture covering box (focus fx, fy: the point of the picture kept in view)
 function cover(im, box, a = 1, fx = .5, fy = .5, scale = 1) {
   if (!ready(im) || a <= 0) return;
