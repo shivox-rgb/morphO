@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What lives in a drop of pond water?</title>
+<!-- A lab chapter (references/labs/labs.md). This sample is a whole lab, the bar to reach: pond water under a
+     microscope, then how each living thing moves, a DNA stain, the sheet's questions and the words in Arabic.
+     Replace every section with this experiment's own; keep the shape: do it, see how it is done for real,
+     one more thing to play with per idea, the sheet's questions, the words. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../lib/lab.css">
+<link rel="stylesheet" href="../lib/book.css">
+<script src="../lib/lab.js"></script>
+<script>const CHAPTER = { number: 1, title: 'What lives in a drop of pond water?' };   // add next: '../ch02/' once the next chapter exists</script>
+</head>
+<body>
+<nav class="lab-top"><a href="../" data-lab-home>← All chapters</a><span>Lab 1</span></nav>
+
+<style>
+#lab>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:12px clamp(20px,4vw,56px);align-items:center}
+#view{grid-row:1/4;grid-column:2}#view svg{max-width:580px;margin:auto}
+#view [data-p]{cursor:pointer}
+#desk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;align-items:end}
+#desk label,#desk b{display:block;font-weight:800;margin-top:10px}#desk .lab-row{gap:6px}#desk .lab-row button{padding:9px 13px}
+#info{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:12px clamp(20px,4vw,56px);align-items:start}
+#info p{margin:4px 0;min-height:5em}
+@media(max-width:640px){#lab>div,#info{grid-template-columns:minmax(0,1fr)}#view{grid-row:auto;grid-column:auto}}
+</style>
+<section id="lab" class="deep"><div>
+ <div><h1>What lives in a drop of pond water?</h1>
+ <p>Put a slide under the microscope, turn the focus until it is sharp, then tap the parts of each living thing.</p></div>
+ <div id="goals"></div>
+ <div id="view"><svg id="scope" viewBox="-260 -260 520 520" role="img" aria-label="Round view through the microscope"></svg></div>
+ <div id="desk">
+  <svg id="mic" viewBox="0 0 200 290" role="img" aria-label="Microscope with a glass slide on its stage"></svg>
+  <div>
+   <b>Slide</b><div id="slides"></div>
+   <b>Power</b><div id="powers"></div>
+   <label for="focus">Focus: <span id="fs">sharp</span></label><input type="range" id="focus" min="0" max="100" value="20">
+  </div>
+ </div>
+ <div id="info"><div aria-live="polite"><h3 id="pn"></h3><p id="pt"></p></div><div id="parts"></div></div>
+</div></section>
+
+<section id="do"><div><h2>How the experiment is done</h2>
+<ol class="lab-steps">
+<li><svg viewBox="0 0 160 110"><rect x="20" y="82" width="120" height="10" rx="2" fill="#8fd0dc"/><path d="M74 0h12v34l-4 10h-4l-4-10z" fill="#f7b6a0"/><path d="M80 50c9 12 9 20 0 20s-9-8 0-20z" fill="#3c9c86"/></svg><b>Drop.</b> Put one drop of pond water in the middle of a clean glass slide.</li>
+<li><svg viewBox="0 0 160 110"><rect x="20" y="82" width="120" height="10" rx="2" fill="#8fd0dc"/><path d="M58 82q22-13 44 0z" fill="#3c9c86"/><path d="M54 80L100 34l4 4-46 46z" fill="#5aa9bd"/><path d="M116 40q10 14 0 28m0 0l-2-9m2 9l8-5" fill="none" stroke="#ff7a50" stroke-width="4" stroke-linecap="round"/></svg><b>Cover.</b> Lower a thin cover slip slowly, so no air bubbles get trapped.</li>
+<li><svg viewBox="0 0 160 110"><path d="M62 0h36v40H62z" fill="#34484a"/><path d="M68 40h24l-5 22H73z" fill="#c8d4d2"/><path d="M50 82l24-18h12l24 18z" fill="#f7e37a"/><rect x="20" y="82" width="120" height="10" rx="2" fill="#8fd0dc"/><path d="M66 82q14-7 28 0z" fill="#3c9c86"/></svg><b>Find.</b> Start on low power and turn the focus knob until the picture is sharp.</li>
+<li><svg viewBox="0 0 160 110"><circle cx="52" cy="55" r="36" fill="#fff" stroke="#34484a" stroke-width="5"/><path d="M34 52q6-18 18-8 14-12 16 6 10 14-6 16-4 12-14 2-18 4-14-16z" fill="#54b9d6"/><circle cx="52" cy="56" r="5" fill="#3b3f8f"/><path d="M104 22h40v66h-40z" fill="#fff" stroke="#34484a" stroke-width="4"/><path d="M111 38h26M111 50h26M111 62h16" stroke="#34484a" stroke-width="4"/></svg><b>Look.</b> Go to a higher power, then draw and name what you see.</li>
+</ol>
+<p style="margin-top:22px">Trying it for real? Do it with an adult, stay back from the edge of the pond, and wash your hands well afterwards.</p>
+</div></section>
+
+<style>
+#move .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:20px}
+#move .two svg{border-radius:20px;background:#bfe6e2;margin-bottom:14px}
+#steps{display:grid;gap:6px;margin-top:10px}#steps button{text-align:start;border-radius:14px}
+#steps button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+@media(max-width:640px){#move .two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="move" class="soft"><div><h2>Each one moves in its own way</h2>
+<div class="two">
+ <div><svg id="crawl" viewBox="0 0 520 230" role="img" aria-label="An amoeba crawling by pushing out a false foot"></svg>
+ <h3>Amoeba crawls with false feet</h3><p>They are called pseudopodia. They are not real legs: the amoeba makes one when it needs it, then it disappears. Tap a step.</p>
+ <div id="steps"></div><button id="play" type="button" style="margin-top:10px">Pause</button></div>
+ <div><svg id="swim" viewBox="0 0 520 230" role="img" aria-label="A euglena swimming with its flagellum"></svg>
+ <h3>Euglena swims with a flagellum</h3><p>The flagellum is a long, thin thread, like a whip. It beats in waves and pulls the cell through the water, front end first.</p>
+ <label for="beat">How fast does it beat?</label><input type="range" id="beat" min="0" max="100" value="45"><p id="bt"></p></div>
+</div></div></section>
+
+<style>
+#cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,3vw,40px);margin:22px 0}
+#cells p{margin:2px 0}#cells h3{margin-top:10px}
+#dna dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px clamp(20px,4vw,56px);margin:24px 0 0}
+#dna dt{font:700 24px/1.1 var(--head)}#dna dd{margin:4px 0 0}
+#stain[aria-pressed=false]{background:var(--hot);border-color:var(--hot);color:#2b0f05}
+@media(max-width:560px){#cells{grid-template-columns:minmax(0,1fr)}#cells>div{display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:16px;align-content:center}#cells svg{grid-row:1/3}#cells h3{align-self:end}#dna dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="dna" class="deep"><div><h2>Where does the cell keep its DNA?</h2>
+<p>DNA holds the cell’s instructions. Add a purple stain that sticks to DNA, and see where the colour goes in each cell.</p>
+<button id="stain" type="button" aria-pressed="false">Add the stain</button>
+<div id="cells" aria-live="polite"></div>
+<dl><div><dt>Eukaryotes</dt><dd>Their DNA is inside a true nucleus, with a membrane around it. Amoeba, euglena, plants, animals and you are all eukaryotes.</dd></div>
+<div><dt>Prokaryotes</dt><dd>They have no true nucleus. Their DNA lies loose in the cytoplasm, with no membrane around it. Bacteria are prokaryotes.</dd></div></dl>
+<p style="font-size:15px;margin-top:18px">The drawings are not to the same scale. A real bacterium is far smaller than an amoeba or a euglena.</p>
+</div></section>
+
+<section id="quiz"><div><h2>Now try the exam questions</h2>
+<p>You looked at pond water under a microscope and found the living things in picture 1 and picture 2.</p>
+<div id="qs"></div>
+</div></section>
+
+<section id="words" class="soft"><div><h2>The same words in Arabic</h2><p>The exam paper is in Arabic, so learn each word in both languages.</p>
+<ul id="wl"></ul>
+<h3>The full answer to question 2</h3>
+<p>They are eukaryotes because each cell has a true nucleus: its DNA is surrounded by a nuclear membrane.</p>
+<p lang="ar" dir="rtl" style="max-width:none;font-size:19px;font-weight:700">كائنات حقيقيات النواة، لأن خلاياها بها نواة حقيقية، أي أن المادة الوراثية محاطة بغشاء نووي.</p>
+</div></section>
+
+<script>{
+const $=i=>document.getElementById(i),S=Math.sin,still=LAB.still;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* ---------- goals: what the reader does in the lab ---------- */
+const reach=LAB.goals($('goals'),[{id:'focus',text:'Turn the focus until the picture is sharp.'},{id:'high',text:'Look at a part on High power.'},{id:'nuc',text:'Find the nucleus in both living things.'},{id:'stain',text:'Stain the DNA further down the page.'}]);
+const nucSeen=new Set();
+/* ---------- drawings ---------- */
+const lobes=[[-2.75,.75,.1],[-1.95,.8,1.7],[-.85,.95,3],[.1,.8,4.4],[1.05,.85,5.4],[2.25,.9,.9]];
+const amR=(a,t)=>{let r=92;for(const[b,k,p]of lobes){let d=Math.atan2(S(a-b),Math.cos(a-b));r+=105*k*(.72+.28*S(t*.7+p))*Math.exp(-(d*d)/.045)}return r};
+const smooth=p=>{const n=p.length,m=i=>[(p[i%n][0]+p[(i+1)%n][0])/2,(p[i%n][1]+p[(i+1)%n][1])/2];let d='M'+m(0).map(v=>v.toFixed(1));for(let i=1;i<=n;i++)d+='Q'+p[i%n].map(v=>v.toFixed(1))+' '+m(i).map(v=>v.toFixed(1));return d+'Z'};
+const amPath=t=>smooth(Array.from({length:72},(_,i)=>{const a=i/72*2*Math.PI-Math.PI,r=amR(a,t);return[r*Math.cos(a),r*S(a)]}));
+const whip=(t,k=1,L=115)=>{let d='M128 -8';for(let i=1;i<=22;i++){const x=i/22;d+=`L${(128+L*x).toFixed(1)} ${(-8-14*x+k*26*Math.sqrt(x)*S(x*8-t*6)).toFixed(1)}`}return d};
+const grains=[[-60,42],[-20,-62],[30,62],[62,12],[-82,18],[0,-34],[-38,16],[70,-24],[20,44],[-5,74]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" fill="#1f7f9e" opacity=".55"/>`).join('');
+const nuc=(x,y,r,st)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${st?'#e9c6ff':'#5d7fc4'}" stroke="${st?'#4b1380':'#27407f'}" stroke-width="5"/>`+(st?`<path d="M${x-r*.5} ${y}q${r*.25} ${-r*.8} ${r*.5} 0t${r*.5} 0M${x-r*.4} ${y+r*.35}q${r*.25} ${-r*.5} ${r*.45} 0t${r*.35} -${r*.2}" fill="none" stroke="#8a1fd0" stroke-width="5" stroke-linecap="round"/>`:`<circle cx="${x+3}" cy="${y+2}" r="${r*.36}" fill="#27407f"/>`);
+const am=(t,st)=>`<g data-p="foot"><path class="b" d="${amPath(t)}" fill="#62c3dc" stroke="#1c7f9f" stroke-width="5"/></g><g data-p="cyto"><circle r="84" fill="#8ad6e6" opacity=".75"/>${grains}</g>
+<g data-p="food"><circle cx="46" cy="-42" r="17" fill="#f6c560" stroke="#b97b18" stroke-width="3"/><circle cx="43" cy="-44" r="6" fill="#5f9a2e"/><circle cx="-28" cy="52" r="13" fill="#f6c560" stroke="#b97b18" stroke-width="3"/><circle cx="-27" cy="51" r="5" fill="#5f9a2e"/></g>
+<g data-p="vac"><circle cx="-50" cy="-26" r="20" fill="#e9fbff" stroke="#3a9dbb" stroke-width="3"/></g><g data-p="nuc">${nuc(18,14,27,st)}</g>`;
+const chl=[[-118,8,-10],[-92,-16,-35],[-88,28,25],[-58,-36,-15],[-55,40,10],[-60,4,50],[-18,-46,5],[-12,45,-8],[28,-44,12],[30,38,-20],[42,-4,70],[66,22,-30]];
+const eu=(t,st,k)=>`<g data-p="flag"><path d="${whip(t,k)}" class="w" fill="none" stroke="transparent" stroke-width="34"/><path d="${whip(t,k)}" class="w" fill="none" stroke="#2f7a2c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g data-p="skin"><path d="M-188 14C-150 2-120-66-30-68S110-40 130-8C112 44 40 66-30 64S-140 34-188 14Z" fill="#b5dd58" stroke="#4f8f25" stroke-width="5"/></g>
+<g data-p="chl">${chl.map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="15" ry="8" transform="rotate(${r} ${x} ${y})" fill="#3f9a35" stroke="#256b22" stroke-width="2"/>`).join('')}</g>
+<g data-p="nuc">${nuc(-14,0,25,st)}</g><g data-p="vac"><circle cx="80" cy="-10" r="14" fill="#f0fbff" stroke="#3a9dbb" stroke-width="3"/></g><g data-p="eye"><circle cx="104" cy="-20" r="9" fill="#f0452a" stroke="#93210f" stroke-width="2"/></g>`;
+const bac=st=>`<path d="M140 10q40-40 60 0t50 0M138 30q40 40 62 8" fill="none" stroke="#b5654b" stroke-width="6" stroke-linecap="round"/><rect x="-170" y="-75" width="315" height="150" rx="75" fill="#f6b79c" stroke="#b5654b" stroke-width="9"/><path d="M-90 5c20-60 60-40 55-5s40 45 60 5-30-50-50-20-60 60-75 20z" fill="none" stroke="${st?'#8a1fd0':'#dc9a80'}" stroke-width="${st?10:7}" stroke-linecap="round"/>`;
+const round=(g,s=.92)=>`<svg viewBox="-260 -260 520 520" aria-hidden="true"><circle r="252" fill="#f4f9df" stroke="#10302d" stroke-width="10"/><g transform="scale(${s})">${g}</g></svg>`;
+/* ---------- microscope ---------- */
+const info={a:{foot:['False feet (pseudopodia)','Amoeba pushes out parts of its body to crawl and to surround its food. This is how it moves.',[92,-105]],nuc:['Nucleus','The control centre. The DNA is inside it, with a membrane around it.',[18,14]],cyto:['Cytoplasm','Soft jelly that fills the cell. It flows into the false feet when the amoeba moves.',[-38,16]],food:['Food vacuole','A small bag where food is digested. Amoeba eats tiny living things such as algae and bacteria.',[46,-42]],vac:['Contractile vacuole','A tiny pump. It collects extra water and pushes it out, so the cell does not burst.',[-50,-26]]},
+e:{flag:['Flagellum','A long thread that beats like a whip and pulls the cell through the water. This is how it moves.',[200,-20]],nuc:['Nucleus','The control centre. The DNA is inside it, with a membrane around it.',[-14,0]],chl:['Chloroplasts','Green parts that use sunlight to make food, just like in plants.',[-88,28]],eye:['Eyespot','A red spot that helps the cell find light, so it can swim towards it.',[104,-20]],vac:['Contractile vacuole','A tiny pump. It collects extra water and pushes it out, so the cell does not burst.',[80,-10]],skin:['Pellicle','A bendy coat that gives the cell its shape. Euglena can still stretch and squeeze.',[-150,8]]}};
+const names={a:'1. Amoeba',e:'2. Euglena'},pw={Low:.5,Medium:1,High:1.75};
+let cur='a',part='foot',power='Medium',T=0;
+$('scope').innerHTML=`<defs><clipPath id="c"><circle r="244"/></clipPath><radialGradient id="g"><stop offset=".6" stop-color="#fbfdeb"/><stop offset="1" stop-color="#dfeeb4"/></radialGradient></defs><circle r="256" fill="#052b29"/><g clip-path="url(#c)"><circle r="246" fill="url(#g)"/><g id="blur"><g id="bits"></g><g id="cell"></g></g><g id="call" pointer-events="none"></g></g><path d="M-180-160A241 241 0 0 1-60-233" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>`;
+$('bits').innerHTML=Array.from({length:34},(_,i)=>{const a=i*2.4,r=60+i*13;return`<${i%3?'circle':'ellipse'} cx="${r*Math.cos(a)}" cy="${r*S(a)}" ${i%3?`r="${3+i%4}"`:'rx="11" ry="4"'} fill="${i%2?'#a9c96a':'#c9bd83'}" opacity=".7"/>`}).join('');
+const cellEl=$('cell');
+const sharp=()=>Math.max(0,Math.abs($('focus').value-50)-3)==0;
+function place(){const s=pw[power],p=info[cur][part][2],o=cur=='e'&&s==1?-18:0,hi=power=='High',tx=hi?-p[0]*s:o,ty=hi?-p[1]*s:0;
+ cellEl.setAttribute('transform',`translate(${tx} ${ty}) scale(${s})`);$('bits').setAttribute('transform',`translate(${tx} ${ty}) scale(${s})`);
+ const x=p[0]*s+tx,y=p[1]*s+ty,n=info[cur][part][0].replace(/ \(.*/,''),w=n.length*12.5+30,up=y>-110,ly=cl(y+(up?-92:92),-185,185),lim=Math.sqrt(236**2-(Math.abs(ly)+22)**2)-w/2,lx=cl(x,-Math.max(0,lim),Math.max(0,lim));
+ $('call').innerHTML=`<path d="M${x} ${y}L${lx} ${ly}" stroke="#10302d" stroke-width="3"/><circle cx="${x}" cy="${y}" r="8" fill="#ff7a50" stroke="#10302d" stroke-width="3"/><rect x="${lx-w/2}" y="${ly-22}" width="${w}" height="44" rx="22" fill="#10302d"/><text x="${lx}" y="${ly+8}" text-anchor="middle" font-size="24" font-weight="800" fill="#fff" font-family="Nunito,sans-serif">${n}</text>`;
+ if(hi&&sharp())reach('high')}
+function pick(p){part=p;pressPart(p);$('pn').textContent=info[cur][p][0];$('pt').textContent=info[cur][p][1];place();
+ if(p=='nuc'&&sharp()){nucSeen.add(cur);if(nucSeen.size==2)reach('nuc')}}
+let pressPart=()=>{};
+function load(k){cur=k;cellEl.innerHTML=k=='a'?am(T):eu(T);pressPart=LAB.toggle($('parts'),Object.entries(info[k]).map(([q,v])=>[q,v[0].replace(/ \(.*/,'')]),'',pick);pick(Object.keys(info[k])[0]);mic()}
+function mic(){const f=$('focus').value,d=(f-50)*.12;
+ $('mic').innerHTML=`<ellipse cx="100" cy="276" rx="92" ry="9" fill="#052b29" opacity=".5"/><path d="M28 272q0-24 26-24h92q28 0 28 24z" fill="#dfe8e4"/><path d="M28 272q0-8 4-13h138q4 5 4 13z" fill="#a9bab5"/>
+<path d="M112 76q62 12 62 92 0 56-38 82h-32q44-30 44-82 0-52-42-62z" fill="#f3f7f4"/><path d="M162 108q12 24 12 60 0 56-38 82h-12q38-30 38-82 0-34-8-56z" fill="#b5c5c0"/>
+<path d="M62 214h36l-6 34H68z" fill="#34484a"/><ellipse cx="80" cy="214" rx="18" ry="5" fill="#f7e37a"/><path d="M68 212L74 186h12l6 26z" fill="#f7e37a" opacity=".45"/>
+<rect x="28" y="${178-d}" width="120" height="11" rx="3" fill="#34484a"/><rect x="40" y="${172-d}" width="80" height="6" rx="1" fill="#9fdbe6"/><path d="M68 ${172-d}q12-7 24 0z" fill="${cur=='a'?'#54b9d6':'#8fc63d'}"/>
+<path d="M62 60h36v66H62z" fill="#f3f7f4"/><path d="M86 60h12v66H86z" fill="#b5c5c0"/><path d="M66 14h28v46H66z" fill="#34484a"/><path d="M61 6h38v13H61z" fill="#1f2f31"/><path d="M58 84h56v18H58z" fill="#34484a"/>
+<path d="M54 126h52l-8 14H62z" fill="#34484a"/><g transform="translate(80 138)"><path d="M-9 0H9V${{Low:10,Medium:17,High:24}[power]}H-9z" fill="#d7b24a"/><path d="M-24 0l8-2 2 14-9 2zM14-2l9 2 1 14-9-2z" fill="#93a5a1"/></g>
+<g transform="translate(152 148) rotate(${f*3.6})"><circle r="17" fill="#ff7a50" stroke="#7c2b12" stroke-width="3"/><path d="M0-14V-3" stroke="#7c2b12" stroke-width="4" stroke-linecap="round"/></g>`}
+function focus(){const b=Math.max(0,Math.abs($('focus').value-50)-3)/3.2;$('blur').style.filter=b?`blur(${b}px)`:'';$('call').style.display=b>2?'none':'';$('fs').textContent=b==0?'sharp':b<5?'nearly there':'blurry, keep turning';mic();if(b==0){reach('focus');place()}}
+LAB.toggle($('slides'),Object.entries(names),'a',load);
+LAB.toggle($('powers'),Object.keys(pw).map(k=>[k,k]),power,k=>{power=k;place();mic()});
+$('scope').addEventListener('click',e=>{const g=e.target.closest('[data-p]');if(g)pick(g.dataset.p)});$('focus').addEventListener('input',focus);
+load('a');focus();
+/* ---------- movement ---------- */
+const st=['Push: a false foot stretches forward','Flow: the cytoplasm streams into it','Pull: the back of the cell catches up'];
+const pressStep=LAB.toggle($('steps'),st.map((s,i)=>[i,s]),0,k=>{run=false;ph=2+(+k+.8)/3;crawl();lab()});
+const weeds=`<rect width="520" height="230" fill="#bfe6e2"/><path d="M40 230q-14-60 8-110M60 230q12-40-2-80M455 230q18-70-6-130M478 230q-10-40 8-70" fill="none" stroke="#86c3a6" stroke-width="10" stroke-linecap="round"/>`;
+$('crawl').innerHTML=weeds+`<path d="M0 196q130-10 260 0t260 0v34H0z" fill="#b99c62"/><path d="M0 208q130-10 260 0t260 0v22H0z" fill="#98804c"/><g id="cr"></g>`;
+$('swim').innerHTML=weeds+`<g id="sw">${eu(0)}</g>`;
+let ph=3.2,run=!still,sx=170,bt=0;
+const ease=u=>{u=cl(u,0,1);return u*u*(3-2*u)};
+function crawl(){const n=Math.floor(ph),u=ph-n,D=110,base=((n*D+60)%(D*7))-100,xf=base+85+D*ease(u*3),c=base+D*ease(u*3-1),xr=base-85+D*ease(u*3-2),top=[],bot=[];
+ for(let i=0;i<=30;i++){const x=xr+(xf-xr)*i/30,e=Math.sqrt(cl(Math.min(x-xr,xf-x)/26,0,1)),h=e*(22+72*Math.exp(-(((x-c)/58)**2)));top.push([x,192-h]);bot.unshift([x,192+e*5])}
+ $('cr').innerHTML=`<path d="${smooth(top.concat(bot))}" fill="#62c3dc" stroke="#1c7f9f" stroke-width="5"/><circle cx="${c-32}" cy="158" r="11" fill="#e9fbff" stroke="#3a9dbb" stroke-width="3"/><circle cx="${c+34}" cy="152" r="9" fill="#f6c560" stroke="#b97b18" stroke-width="3"/>${nuc(c,148,19)}`;
+ pressStep(Math.min(2,Math.floor(u*3)))}
+function swim(){const s=$('beat').value/100;$('sw').setAttribute('transform',`translate(${sx} ${112+6*S(bt*1.3)}) scale(.72)`);$('sw').querySelectorAll('.w').forEach(p=>p.setAttribute('d',whip(bt,s?1:.3)))}
+function beat(){const v=+$('beat').value;$('bt').textContent=v==0?'The flagellum has stopped, so the cell only drifts.':v<35?'A slow beat gives a slow swim.':v<70?'A steady beat moves it along nicely.':'A fast beat makes it swim quickly.';swim()}
+const lab=()=>$('play').textContent=run?'Pause':'Play';
+$('play').addEventListener('click',()=>{run=!run;lab()});$('beat').addEventListener('input',beat);
+// each picture moves only while it is on screen (LAB.loop), and not at all with reduced motion
+LAB.loop(dt=>{T+=dt;if(cur=='a')cellEl.querySelector('.b').setAttribute('d',amPath(T));else cellEl.querySelectorAll('.w').forEach(p=>p.setAttribute('d',whip(T*.8)))},$('scope'));
+LAB.loop(dt=>{if(run){ph+=dt*.26;crawl()}},$('crawl'));
+LAB.loop(dt=>{const s=$('beat').value/100;bt+=dt*s*3;sx+=dt*s*190;if(sx>680)sx=-200;swim()},$('swim'));
+crawl();beat();lab();
+/* ---------- stain ---------- */
+function cells(){const s=$('stain').getAttribute('aria-pressed')=='true';$('stain').textContent=s?'Wash the stain off':'Add the stain';
+ $('cells').innerHTML=[['Amoeba',am(0,s),.92,1],['Euglena',eu(0,s),.9,1],['Bacterium',bac(s),.9,0]].map(([n,g,k,e])=>`<div>${round(g,k)}<h3>${n}</h3><p>${!s?'Where is the DNA?':e?'All the purple is inside the nucleus. It is a <b>eukaryote</b>.':'The purple is loose in the cell, with no nucleus. It is a <b>prokaryote</b>.'}</p></div>`).join('')}
+$('stain').addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true');cells();if(b.getAttribute('aria-pressed')=='true')reach('stain')});cells();
+/* ---------- the sheet's questions ---------- */
+LAB.quiz($('qs'),[
+ {id:'name1',pic:round(am(0),.9),q:'1 (a) What is the name of living thing 1?',options:['Euglena','Amoeba','Bacterium'],answer:1,hint:'It has no fixed shape.'},
+ {id:'name2',pic:round(eu(0),.9),q:'1 (a) What is the name of living thing 2?',options:['Amoeba','Paramecium','Euglena'],answer:2,hint:'It is green and has one long thread.'},
+ {id:'move1',pic:round(am(0),.9),q:'1 (b) How does living thing 1 move?',options:['False feet (pseudopodia)','A flagellum','Fins'],answer:0,hint:'Look at how its body stretches out.'},
+ {id:'move2',pic:round(eu(0),.9),q:'1 (b) How does living thing 2 move?',options:['False feet (pseudopodia)','A flagellum','It cannot move'],answer:1,hint:'Look at the long, thin thread.'},
+ {id:'kind',q:'2. The living things in the pictures are…',options:['Prokaryotes','Eukaryotes'],answer:1,hint:'Remember where the purple stain went.'},
+ {id:'why',q:'2. Explain why.',options:['They live in water','They are very small','They have a true nucleus with a membrane around it'],answer:2,hint:'Think about where the DNA is kept.'}],
+ {done:'All 6 right. You are ready!'});
+LAB.words($('wl'),[['Microscope','مجهر'],['Amoeba','أميبا'],['Euglena','يوجلينا'],['False feet','أقدام كاذبة'],['Flagellum','سوط'],['Nucleus','نواة'],['Eukaryotes','حقيقيات النواة'],['Prokaryotes','أوليات النواة'],['Living thing','كائن حي']],{lang:'ar'});
+}</script>
+</body></html>

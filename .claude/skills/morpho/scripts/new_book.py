@@ -9,6 +9,7 @@
     python3 new_book.py lesson motion --clay           # any kind but scroll and explore: plus the clay kit (Blender pictures)
     python3 new_book.py scroll story                   # a scroll page: scroll.js kit and a four-step sample, no engine
     python3 new_book.py explore italy                  # an explorable map: the explore kit and its sample (no engine, no chapters)
+    python3 new_book.py lab practicals                 # a lesson book whose first chapter is a hands-on lab (lab.js, no engine in it)
     python3 new_book.py lesson stats --chapter 9 --lang ja --root ~/work
     python3 new_book.py --selftest                     # files the user wrote first are kept (no engine needed)
 
@@ -25,7 +26,8 @@ style.json template into books/<book>/, the file the style conversation fills (c
 content/ (a narration file written before the folder, a style.json) is kept, and the output names it.
 An explorable map (explore) is one page, site/<book>/index.html, on its own player (lib/explore.js), not the engine: no
 engine.py, no chapter folder; its narration file is content/<book>/narration.<lang>.json, which explore.py fills from
-the page's cards. A picture book's or a documentary's series page shows img/cover.webp, which no step makes on its own: the output
+the page's cards. A lab (lab) is a lesson book whose pilot chapter is a hands-on lab page on lib/lab.js, not on the
+engine: no narration file, no voice step (references/labs/labs.md). A picture book's or a documentary's series page shows img/cover.webp, which no step makes on its own: the output
 says how (a shot.py still).
 """
 import argparse, json, re, shlex, shutil, subprocess, sys
@@ -33,7 +35,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 T = HERE.parent / 'assets' / 'templates'
-PB, DK, SK, MK, SC, EK = T / 'picture-book', T / 'documentary', T / 'shorts', T / 'maps', T / 'scroll', T / 'explore'
+PB, DK, SK, MK, SC, EK, LK = T / 'picture-book', T / 'documentary', T / 'shorts', T / 'maps', T / 'scroll', T / 'explore', T / 'lab'
 
 
 # Languages written right to left: their pages say dir="rtl" from the first paint (the engine would set it after loading,
@@ -104,7 +106,7 @@ def keep_or_copy(src: Path, dst: Path) -> bool:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('kind', choices=['lesson', 'picture', 'documentary', 'shorts', 'scroll', 'explore'])
+    ap.add_argument('kind', choices=['lesson', 'lab', 'picture', 'documentary', 'shorts', 'scroll', 'explore'])
     ap.add_argument('book', help='the book slug, e.g. history')
     ap.add_argument('--chapter', type=int, default=1, help='the pilot chapter number (default 1)')
     ap.add_argument('--lang', default='en', help="the book's language code (default en): it names the narration file, the audio folder, <html lang> (with dir=\"rtl\" for ar, he, fa, ur) and CHAPTER.language, and picks an Edge voice of that language where one is listed in VOICES; the template's text stays English until translated")
@@ -148,7 +150,7 @@ def start(a, root, ch, site, work, content):
         sys.exit(f'engine.py failed; {site} removed, rerun once the engine is reachable')
     narration = content / f'narration.{a.lang}.json'
     style = work / 'style.json'   # the tier's template, the start of the style conversation (core/style.md)
-    fresh_style = keep_or_copy({'lesson': T, 'picture': PB, 'documentary': DK, 'shorts': SK}[a.kind] / 'style.json', style)
+    fresh_style = keep_or_copy({'lesson': T, 'lab': T, 'picture': PB, 'documentary': DK, 'shorts': SK}[a.kind] / 'style.json', style)
     fresh_narration = True
 
     if a.kind == 'lesson':
@@ -158,6 +160,15 @@ def start(a, root, ch, site, work, content):
         copy(T / 'unit-art.js', site / 'unit-art.js')
         copy(T / 'chapter.html', site / ch / 'index.html')
         fresh_narration = keep_or_copy(T / 'narration.en.json', narration)
+    elif a.kind == 'lab':   # the contents page as for a lesson book, the pilot chapter a lab page (no narration)
+        (work / 'chapters').mkdir(parents=True, exist_ok=True)
+        copy(T / 'book.html', site / 'index.html')
+        copy(T / 'unit-art.js', site / 'unit-art.js')
+        for f in (LK / 'lib').glob('lab.*'):
+            copy(f, site / 'lib' / f.name)
+        copy(LK / 'chapter.html', site / ch / 'index.html')
+        fresh_narration = False
+        content.rmdir() if content.exists() and not any(content.iterdir()) else None
     elif a.kind == 'picture':
         for d in (site / 'img' / 'puppets', work / 'art', site / ch / 'audio' / 'sfx'):
             d.mkdir(parents=True, exist_ok=True)
@@ -212,7 +223,9 @@ def start(a, root, ch, site, work, content):
                 s = f.read_text(encoding='utf-8')
                 f.write_text(with_lang(s, a.lang).replace("language: 'en'", f"language: '{a.lang}'")
                              .replace('audio/en/', f'audio/{a.lang}/'), encoding='utf-8')
-        if fresh_narration:
+        if a.kind == 'lab':
+            style_language(style, a.lang, fresh_style)
+        elif fresh_narration:
             set_voice(narration, style, a.lang, fresh_style)
         else:   # the book's own narration file: its voice stands
             style_language(style, a.lang, fresh_style)
@@ -220,6 +233,11 @@ def start(a, root, ch, site, work, content):
     q = lambda p: shlex.quote(str(p.relative_to(root) if p.is_relative_to(root) else p))   # a path with spaces still pastes
     S, A = q(HERE), site / ch / 'audio' / a.lang
     print(f'\n{a.kind} book started: {q(site)}/ (pilot {ch}), style.json template in {q(style)}; next:')
+    if a.kind == 'lab':
+        print('  replace the sample section by section (references/labs/labs.md), then:')
+        print(f'  python3 {S}/serve.py 8765 site')
+        print(f'  uv run --with playwright python {S}/lab.py http://localhost:8765/{a.book}/ {ch} --out {q(work / "review" / "lab")}')
+        return
     print(f'  uv run --with edge-tts python3 {S}/tts.py {q(narration)} {q(A)}')
     if a.kind == 'picture':
         sh = root / 'tools' / a.book / 'audio.sh'

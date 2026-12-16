@@ -1,16 +1,17 @@
 ---
 name: morpho
-description: Make or edit animated, narrated, interactive web books from reference PDFs, animated picture books (paper-puppet films) from a story, a joke or a fairy tale, narrated documentaries about a book or an idea, built from public-domain pictures, upright shorts for a phone feed that make one point in under three minutes, scroll stories whose picture changes as the reader scrolls, and maps you explore, where a stretch of history plays year by year and the reader clicks the people and places on it. Use for planning, storyboards, animation, exercises, narration and cover pages, as in "make the next chapter", "turn this story into a picture book", "make a documentary about this book", "make a short about this for YouTube Shorts", "fix this animation" or "make an interactive map of Europe in the 1920s". Deliver runnable static book files; bookshelf design, bookshelf registration and hosting are separate tasks.
+description: Make or edit animated, narrated, interactive web books from reference PDFs, animated picture books (paper-puppet films) from a story, a joke or a fairy tale, narrated documentaries from public-domain pictures, upright shorts for a phone feed, scroll stories whose picture changes as the reader scrolls, maps you explore year by year, and hands-on labs where a child does an experiment from a practical sheet themselves, then answers its questions. Use for planning, storyboards, animation, exercises, narration and cover pages, as in "make the next chapter", "turn this story into a picture book", "make a documentary about this book", "make a short about this for YouTube Shorts", "fix this animation", "make an interactive map of Europe in the 1920s" or "make this experiment sheet an interactive lab". Deliver runnable static book files; bookshelf design, bookshelf registration and hosting are separate tasks.
 ---
 
 # morphO
 
-morphO makes three tiers of book on one engine, and two pages that run outside it:
+morphO makes three tiers of book on one engine, two pages that run outside it, and lab chapters:
 
 - **Lessons**, from a textbook PDF: each chapter is a short animated lesson film where the picture carries the explanation, the narration says it, and quick checks and practice happen inside the picture.
 - **Picture books**, from a story, a joke or a fairy tale: short films of paper puppets in front of sets, drawn in code or painted by an image model, with voices, effects and music.
 - **Films**, from a book, an idea or the user's argument: narrated **documentaries** of found public-domain pictures, words and maps moved in step with the voice, and upright **shorts** for a phone feed that make one point in under three minutes.
 - **Scroll stories** and **pages you explore**: a film's material read at the reader's own pace as the picture changes with the scroll, or a map whose years play and whose people and places the reader clicks. Each is one page with its own player: no beats, no `chNN/`.
+- **Labs**, from an experiment sheet or a practical exam: a chapter where the reader does the experiment with their own hands (knobs, switches, sliders, taps), with no narrator, as often as they like, then answers the sheet's questions. A lab is a `chNN/` of a lesson book on its own small kit (`lib/lab.js`), not on the engine, so labs and lesson chapters share one book.
 
 The three tiers are an SVG stage (1600×900, or 900×1600 for a short) plus a player; **beats** pair narration clips with timed actions. Good means **alive** (things act and change with weight and timing), **composed** (each moment reads as one picture, text beside what it names), **true** (motion, labels and numbers agree at every moment) and **smooth** (it plays without stutter, Firefox included).
 
@@ -27,6 +28,7 @@ Read the tier's first file, then only what the current step needs. Every file be
 | A book, an idea or a stretch of history to explain as a narrated film | Films: documentary | [films.md](references/films/films.md) | [documentary.md](references/films/documentary.md) · [effects-and-music.md](references/films/effects-and-music.md) |
 | One point to make in under three minutes, upright, for a phone feed (YouTube Shorts, TikTok, Reels), or a long film to recut | Films: shorts | [films.md](references/films/films.md) | [shorts.md](references/films/shorts.md) · [effects-and-music.md](references/films/effects-and-music.md) |
 | A film's material, or an idea that is mostly maps and numbers, to read at the reader's own pace on a page whose picture changes as it scrolls (a scroll story) | Films: scroll page | [films.md](references/films/films.md) | [scroll.md](references/films/scroll.md) |
+| An experiment sheet, a practical-exam paper or a hands-on skill the child should try for themselves (a lab, one chapter per sheet) | Labs | [labs.md](references/labs/labs.md) | [questions.md](references/lessons/questions.md) (writing good choices and hints) |
 | A stretch of history to explore on a map, year by year: borders that change, people who move (one page, its own player, not the engine); or a subject explored along a path, a clock or a diagram, drawn fresh | Pages you explore | [explore.md](references/explore/explore.md) | |
 
 Every tier shares the core:
@@ -73,7 +75,7 @@ site/<book>/                   the static book (only this is delivered)
   chNN/index.html, audio/<lang>/   a chapter or episode, its beat MP3s and timings.js (films and picture books: audio/sfx/, audio/bgm/)
 ```
 
-A scroll or explore page has no `chNN/`: `site/<book>/index.html` is the page, with its own `lib/` and media ([scroll.md](references/films/scroll.md), [explore.md](references/explore/explore.md)).
+A lab chapter is `chNN/index.html` on `lib/lab.js` and `lib/lab.css` instead of the engine: no beats, no audio folder ([labs.md](references/labs/labs.md)). A scroll or explore page has no `chNN/`: `site/<book>/index.html` is the page, with its own `lib/` and media ([scroll.md](references/films/scroll.md), [explore.md](references/explore/explore.md)).
 
 `SKILL` means this skill's absolute folder; `<book>` is the book slug, `<lang>` its primary language code. `new_book.py` starts a book of any tier ([core/publish.md](references/core/publish.md#start-a-book-folder)).
 
@@ -91,6 +93,7 @@ All in `SKILL/scripts/`; each prints its usage with `--help` when run with the `
 | Optional clay look (all tiers) | `claykit.py` Blender geometry, materials, orthographic renders, WebP packing and manifest · `clayprops.py` shared people, vehicles, trees, ground, table and boards (both imported by a Blender scene) · `check_clay.py` image decode, dimensions, strip frames and deterministic motion |
 | Lessons | `outline.py` and `split_pages.py` page map and chapter text · `check_blank.py` empty openings · `overlap.py` arrows through text · `sprites.py` image processing steps · `refs.py` verified citations · `items.py` question bank · `scorm.py` LMS package |
 | Picture books | `mouths.py` mouth shapes · `join.py` one clip per scene · `bake_sets.py` set layers · `bake_puppets.py` puppet bitmaps · `paint.py` / `paint_openai.py` image-model pictures · `painted.py` place them in the book · `lift.py` figures, sets and lettering cut from a scanned book's own pictures · `cutout.py` image-model pictures on a key colour cut into puppet pieces and props |
+| Labs | `lab.py` presses every control, answers every question and checks the chapter is saved as done, in Chromium and Firefox at a laptop and a phone size, with screenshots |
 | Pages you explore | `topo.py` the map's TopoJSON from Natural Earth · `explore.py` checks, shots, Firefox timing and the narration file for an explorable map (on a page drawn fresh, the checks that need no kit) |
 | Films | `commons.py` public-domain pictures and recordings with their licences, and the credits made from them · `prep.py` print, line and full-bleed treatments · `trace.py` drawings that draw themselves on · `video.py` a clip from a still · `frames.py` a clip as treated frames · `geo.py` the map kit's data from Natural Earth · `music.py` a track cut to the film, the bed in the voice's gaps, and the music, beds and effects against each line · `safe.py` words outside an upright film's safe area |
 
